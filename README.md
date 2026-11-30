@@ -38,7 +38,7 @@ plugins {
 
 Releases are versioned `0.3.0` and are listed on the releases page. A development build of a branch is versioned
 `<branch>-<short commit>`, such as `dev-e2f8ced`, and is published to the same repository, so a build can pin a
-change before it is released.
+change before it is released; it is listed on the releases page as a pre-release of that name.
 
 ## Plugins
 
