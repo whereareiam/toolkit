@@ -52,12 +52,16 @@ Build each change in its own `feature/...` branch and merge it into `dev` throug
 request gets the metadata check (title and label) and the checks (`./gradlew build`).
 
 - A development build is started by hand on any branch except `release` and `release/*` and publishes
-  `<branch>-<short commit>`, such as `dev-e2f8ced`. Builds that apply Toolkit pin these versions, so the format
-  stays.
+  `<branch>-<short commit>`, such as `dev-e2f8ced`: to Maven, and as a GitHub pre-release of that name with the
+  plugin jars and the changes since the previous pre-release (the release categories of
+  `.github/release-drafter.yml` under a development heading; the steps are devops' `release/notes/compose`,
+  `release/prerelease/create` and `release/files/attach`, the last one shared with the release). The workflow
+  token makes it, so it starts no release workflow and the release draft keeps counting from the last release.
+  Builds that apply Toolkit pin these versions, so the format stays.
 - Publishing the release draft tags `dev` as `v<version>`, publishes `<version>` without the `v`, and attaches
   the plugin jars. A manual run of the release workflow rebuilds and republishes an existing release.
 - Entry workflows only select a trigger and call `reusable-verify.yml` and `reusable-publish.yml`; shared steps
-  come from `whereareiam/devops` and `whereareiam/blockops`.
+  come from `whereareiam/devops`.
 
 ### Release notes
 
