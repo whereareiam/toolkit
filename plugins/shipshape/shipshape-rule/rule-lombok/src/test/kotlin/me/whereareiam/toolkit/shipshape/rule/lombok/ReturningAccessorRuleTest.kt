@@ -127,4 +127,24 @@ class ReturningAccessorRuleTest {
 				"and it only returns the field device; @Getter writes it",
 		)
 	}
+
+	@Test
+	fun `a synchronized accessor is written out, as Lombok writes no synchronized method`() {
+		val fixture = LayoutFixture.service(directory)
+			.java("session-common", "main", "com.example.session.Watch", """
+				public final class Watch {
+					private long position;
+
+					public synchronized long position() {
+						return position;
+					}
+
+					public synchronized void move(long position) {
+						this.position = position;
+					}
+				}
+			""".trimIndent())
+
+		assertThat(fixture.breaches(rule)).isEmpty()
+	}
 }

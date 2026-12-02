@@ -93,6 +93,40 @@ class AssigningConstructorRuleTest {
 		)
 	}
 
+	@Test
+	fun `a constructor of fields Lombok does not choose together is written out`() {
+		val fixture = LayoutFixture.service(directory)
+			.java("session-common", "main", "com.example.session.ConnectionState", """
+				import java.util.HashMap;
+				import java.util.Map;
+
+				public class ConnectionState {
+					private Map<String, Long> seen = new HashMap<>();
+					private boolean joined;
+
+					public ConnectionState(boolean joined) {
+						this.joined = joined;
+					}
+				}
+			""".trimIndent())
+			.java("session-common", "main", "com.example.session.SessionLimit", """
+				public class SessionLimit {
+					private final int devices;
+					private int used;
+
+					public SessionLimit(int devices, int used) {
+						this.devices = devices;
+						this.used = used;
+					}
+				}
+			""".trimIndent())
+
+		assertThat(fixture.breaches(rule)).containsExactly(
+			"assigning-constructor session-common/src/main/java/com/example/session/SessionLimit.java:7 writes the constructor of " +
+				"SessionLimit by hand, and it only assigns its parameters; Lombok writes it, in the order of the fields",
+		)
+	}
+
 	private companion object {
 		/** A class whose constructor only assigns, with the class's name to be filled in twice. */
 		const val ASSIGNING = "public class %s {\n\tprivate final Object store;\n\tprivate final Object clock;\n\n" +
