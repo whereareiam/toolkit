@@ -9,9 +9,10 @@ import me.whereareiam.toolkit.shipshape.api.type.Enforcement
 import me.whereareiam.toolkit.shipshape.api.type.RoleFolder
 
 /**
- * Lombok's `@Builder` makes values: a class below `model/` or `config/`, a member type, and what the code of
- * tests builds. A top-level class of main code elsewhere is a service or another class of logic, which takes its
- * collaborators through `@RequiredArgsConstructor`: a builder hides how many it has.
+ * Lombok's `@Builder` makes values: a class below `model/`, `config/` or a folder the build names as one of models
+ * ([RuleContext.valueFolders]), a member type, and what the code of tests builds. A top-level class of main code
+ * elsewhere is a service or another class of logic, which takes its collaborators through `@RequiredArgsConstructor`:
+ * a builder hides how many it has.
  */
 internal class BuilderPlaceRule : ShapeRule {
 	override val id = "builder-place"
@@ -21,7 +22,7 @@ internal class BuilderPlaceRule : ShapeRule {
 
 	override fun check(parsed: ParsedSource, context: RuleContext): List<Breach> {
 		val source = parsed.source
-		if (!source.main || VALUES.any(source::isBelow)) return emptyList()
+		if (!source.main || source.isBelow(RoleFolder.CONFIG) || context.isModel(source)) return emptyList()
 
 		return parsed.topLevel.flatMap { type ->
 			val members = type.members.filterIsInstance<MethodTree>().filter { ParsedSource.annotated(it.modifiers, BUILDERS) }
@@ -30,16 +31,14 @@ internal class BuilderPlaceRule : ShapeRule {
 			built.map {
 				Breach(
 					source.path, parsed.lineOf(it),
-					"builds ${type.simpleName} with @Builder; a builder makes a value below model/ or config/, a class of logic takes " +
-						"its collaborators through @RequiredArgsConstructor",
+					"builds ${type.simpleName} with @Builder; a builder makes a value below model/, config/ or a value folder, " +
+						"a class of logic takes its collaborators through @RequiredArgsConstructor",
 				)
 			}
 		}
 	}
 
 	private companion object {
-		val VALUES = listOf(RoleFolder.MODEL, RoleFolder.CONFIG)
-
 		val BUILDERS = setOf("Builder", "SuperBuilder")
 	}
 }

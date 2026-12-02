@@ -7,7 +7,6 @@ import me.whereareiam.toolkit.shipshape.api.ShapeRule
 import me.whereareiam.toolkit.shipshape.api.java.ParsedSource
 import me.whereareiam.toolkit.shipshape.api.report.Breach
 import me.whereareiam.toolkit.shipshape.api.type.Enforcement
-import me.whereareiam.toolkit.shipshape.api.type.RoleFolder
 import javax.lang.model.element.Modifier
 
 /**
@@ -25,7 +24,7 @@ internal class NestedRecordRule : ShapeRule {
 	override fun check(parsed: ParsedSource, context: RuleContext): List<Breach> {
 		if (!parsed.source.main) return emptyList()
 
-		val ofAModel = parsed.source.isBelow(RoleFolder.MODEL)
+		val ofAModel = context.isModel(parsed.source)
 
 		return parsed.types.flatMap { owner -> owner.members.filterIsInstance<ClassTree>() }
 			.filter { it.kind == Tree.Kind.RECORD && Modifier.PRIVATE !in it.modifiers.flags }

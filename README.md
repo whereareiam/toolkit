@@ -325,6 +325,8 @@ shipshape {
     wiringAnnotations.add("Bean")
     // Id namespaces of the build's own convention plugins; an id of one word always is one.
     conventionPlugins.add("com.example.convention")
+    // Folders of the build's own that hold models as model/ does, such as protocol packets.
+    valueFolders.add("packet")
     // The language level of the sources; the parser reads them at it.
     javaRelease = 21
 }
@@ -335,6 +337,12 @@ that JDK's level; with it, a JDK older than `javaRelease`, or a runtime without 
 rules of the shape say so and hold none of them; its other rules still run. A file with a syntax error is left to the compiler.
 
 Every task fails when `packageRoots` is empty, which it is only where neither it nor the root project's group is set.
+
+A value folder is a folder whose types are all values, as the types below `model/` are, kept under a name of the
+build's own: protocol packets below `packet/`, messages below `message/`. The rules read a type below one as a model:
+a builder may make it (`builder-place`), it is immutable and copies its collections (`immutable-model`,
+`collection-copy`), its small records are parts of it (`nested-record`), its fields are no collaborators
+(`collaborators`) and state their nullability (`stated-nullability`).
 
 ### Module roles
 
@@ -381,14 +389,14 @@ excuses something. Each table below is one category and its task, `verify<Catego
 | `assigning-constructor` | shape | A constructor that only assigns its parameters is Lombok's |
 | `returning-accessor` | shape | An accessor that only returns its field is Lombok's `@Getter`, but a `final` one of a class that can be extended, as Lombok writes no final method |
 | `accessors-annotation` | text | No file carries `@Accessors` |
-| `builder-place` | shape | `@Builder` stands on a class below `model/` or `config/`, on a member type, or in tests |
+| `builder-place` | shape | `@Builder` stands on a class below `model/`, `config/` or a value folder, on a member type, or in tests |
 
 #### Models and records: `verifyModels`, `shipshape-rule-models`
 
 | Rule | Reads | What it asks |
 | --- | --- | --- |
-| `immutable-model` | shape | A class below `model/` has final fields, no setter, no `@Data` and no `@Setter`; the shape of a configuration file below `model/config/`, which the library that reads the file fills field by field, is not read |
-| `collection-copy` | shape | A class below `model/` copies the `List`, `Set` or `Map` it is handed, or lets the builder collect it (`@Singular`); a file shape below `model/config/` is not read |
+| `immutable-model` | shape | A class below `model/` or a value folder has final fields, no setter, no `@Data` and no `@Setter`; the shape of a configuration file below `model/config/`, which the library that reads the file fills field by field, is not read |
+| `collection-copy` | shape | A class below `model/` or a value folder copies the `List`, `Set` or `Map` it is handed, or lets the builder collect it (`@Singular`); a file shape below `model/config/` is not read |
 | `top-level-record` | shape | No record is a top-level type |
 | `nested-record` | shape | A member record is private, or a part of at most three components of its model |
 
@@ -426,7 +434,7 @@ excuses something. Each table below is one category and its task, `verify<Catego
 | --- | --- | --- |
 | `class-size` | shape | A top-level type of main code is at most 250 lines |
 | `method-size` | shape | A method's body is at most 40 lines |
-| `collaborators` | shape | A class outside `model/` and `config/` holds at most eight collaborators, and a wiring method takes at most eight |
+| `collaborators` | shape | A class outside `model/`, `config/` and the value folders holds at most eight collaborators, and a wiring method takes at most eight |
 | `parameters` | shape | A method or constructor takes at most five parameters; overrides, wiring methods and Mixin or MixinExtras injector handlers (`@Inject`, `@WrapOperation` and the like, read by full name) are not read |
 
 #### Control flow: `verifyFlow`, `shipshape-rule-flow`

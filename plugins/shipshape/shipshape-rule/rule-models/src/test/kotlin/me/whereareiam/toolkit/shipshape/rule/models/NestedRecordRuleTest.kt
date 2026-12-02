@@ -83,4 +83,17 @@ class NestedRecordRuleTest {
 				"other classes; a record is private to its class, or a part nested in its model",
 		)
 	}
+
+	@Test
+	fun `a small record of a type below a folder the build names as one of models is a part of its model`() {
+		val fixture = LayoutFixture.service(directory, valueFolders = setOf("packet"))
+			.java("session-api", "main", "com.example.session.packet.LoginPacket", """
+				public class LoginPacket {
+					public record Property(String name, String value) {
+					}
+				}
+			""".trimIndent())
+
+		assertThat(fixture.breaches(rule)).isEmpty()
+	}
 }

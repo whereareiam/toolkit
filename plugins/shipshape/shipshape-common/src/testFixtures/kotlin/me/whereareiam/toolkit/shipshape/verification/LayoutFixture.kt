@@ -29,6 +29,7 @@ class LayoutFixture(
 	rootKind: ArchitectureKind = ArchitectureKind.ASSEMBLY,
 	private val packageRoots: Set<String> = setOf(PACKAGE_ROOT),
 	private val wiringAnnotations: Set<String> = setOf(WIRING),
+	private val valueFolders: Set<String> = emptySet(),
 ) {
 	private val modules = linkedMapOf(JavaModule(":", "", name) to rootKind)
 	private val excused = ExemptionDeclarations()
@@ -81,7 +82,7 @@ class LayoutFixture(
 	fun repository(): JavaSources = JavaSources(directory.toFile(), modules.keys.toList())
 
 	/** What a rule may know of the build. */
-	fun context(): RuleContext = RuleContext(modules, packageRoots, wiringAnnotations)
+	fun context(): RuleContext = RuleContext(modules, packageRoots, wiringAnnotations, valueFolders)
 
 	/** [found] as a build prints it: excused as the root build file declares, and each breach as a line. */
 	private fun sentences(rule: Rule, found: List<Breach>): List<String> =
@@ -97,13 +98,17 @@ class LayoutFixture(
 
 		/** What [rule] finds in [file], each breach as the line a build prints. */
 		fun breaches(rule: BuildRule, file: BuildFile): List<String> {
-			val context = RuleContext(emptyMap(), setOf(PACKAGE_ROOT), setOf(WIRING))
+			val context = RuleContext(emptyMap(), setOf(PACKAGE_ROOT), setOf(WIRING), emptySet())
 
 			return rule.check(file, context).map { "${rule.id} ${it.place} ${it.asks}" }
 		}
 
-		/** `session-service`: an API, its logic, an adapter and an integration, below a root that assembles them. */
-		fun service(directory: Path): LayoutFixture = LayoutFixture(directory, "session-service")
+		/**
+		 * `session-service`: an API, its logic, an adapter and an integration, below a root that assembles them, whose
+		 * [valueFolders] hold models as `model/` does.
+		 */
+		fun service(directory: Path, valueFolders: Set<String> = emptySet()): LayoutFixture =
+			LayoutFixture(directory, "session-service", valueFolders = valueFolders)
 			.module(":session-api", ArchitectureKind.API)
 			.module(":session-common", ArchitectureKind.IMPLEMENTATION)
 			.module(":session-adapter:adapter-grpc", ArchitectureKind.IMPLEMENTATION)

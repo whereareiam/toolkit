@@ -14,7 +14,6 @@ import me.whereareiam.toolkit.shipshape.api.ShapeRule
 import me.whereareiam.toolkit.shipshape.api.java.ParsedSource
 import me.whereareiam.toolkit.shipshape.api.report.Breach
 import me.whereareiam.toolkit.shipshape.api.type.Enforcement
-import me.whereareiam.toolkit.shipshape.api.type.RoleFolder
 import javax.lang.model.element.Modifier
 
 /**
@@ -22,7 +21,7 @@ import javax.lang.model.element.Modifier
  * constructor of main code, and every method of an interface, carries JetBrains' `@NotNull` or `@Nullable`
  * on each reference it takes and on the reference it returns.
  *
- * A field states it where the field is the signature: in a class below `model/`, and wherever Lombok writes
+ * A field states it where the field is the signature: in a model, below `model/` or a value folder, and wherever Lombok writes
  * a constructor, an accessor or a builder from the field (`@RequiredArgsConstructor`, `@AllArgsConstructor`,
  * `@Getter`, `@Builder`, `@Value`, `@Data`), because Lombok copies the field's annotation to what it writes.
  * What Lombok writes for the class alone, with `AccessLevel.PRIVATE`, `PACKAGE` or `NONE`, is no signature.
@@ -40,7 +39,7 @@ internal class StatedNullabilityRule : ShapeRule {
 	override fun check(parsed: ParsedSource, context: RuleContext): List<Breach> {
 		if (!parsed.source.main || context.kindOf(parsed.source) == ArchitectureKind.ASSEMBLY) return emptyList()
 
-		val ofAModel = parsed.source.isBelow(RoleFolder.MODEL)
+		val ofAModel = context.isModel(parsed.source)
 		val asked = if (ofAModel) OF_A_MODEL else FROM_THE_FIELD
 
 		return parsed.types.filter { it.simpleName.isNotEmpty() }.flatMap { type ->
@@ -61,7 +60,7 @@ internal class StatedNullabilityRule : ShapeRule {
 	 * The fields of [type] that are a signature other classes are written against: all of a class or a record
 	 * of a model, and elsewhere those Lombok writes a constructor, an accessor or a builder from.
 	 *
-	 * @param ofAModel whether [type] lies below `model/`
+	 * @param ofAModel whether [type] is a model, below `model/` or a value folder
 	 */
 	private fun signatureFields(type: ClassTree, ofAModel: Boolean): List<VariableTree> {
 		val fields = ParsedSource.instanceFields(type)

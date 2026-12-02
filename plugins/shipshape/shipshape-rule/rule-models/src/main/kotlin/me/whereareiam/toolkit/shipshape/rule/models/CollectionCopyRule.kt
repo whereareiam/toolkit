@@ -18,12 +18,12 @@ import me.whereareiam.toolkit.shipshape.api.ShapeRule
 import me.whereareiam.toolkit.shipshape.api.java.ParsedSource
 import me.whereareiam.toolkit.shipshape.api.report.Breach
 import me.whereareiam.toolkit.shipshape.api.type.Enforcement
-import me.whereareiam.toolkit.shipshape.api.type.RoleFolder
 import javax.lang.model.element.Modifier
 
 /**
  * A model is immutable, so it does not keep the collection it is handed: whoever built the model
- * could still change that one. A `List`, a `Set` or a `Map` a class below `model/` holds is copied where it
+ * could still change that one. A `List`, a `Set` or a `Map` a class below `model/`, or below a folder the build names as
+ * one of models ([RuleContext.valueFolders]), holds is copied where it
  * is assigned, or collected by Lombok's builder (`@Singular`, on the field or on the parameter of the
  * constructor the builder calls), which copies as well.
  *
@@ -43,7 +43,7 @@ internal class CollectionCopyRule : ShapeRule {
 	override val enforcement = Enforcement.FAILS
 
 	override fun check(parsed: ParsedSource, context: RuleContext): List<Breach> {
-		if (!parsed.source.main || !parsed.source.isBelow(RoleFolder.MODEL) || ModelRules.isFileShape(parsed.source)) return emptyList()
+		if (!parsed.source.main || !context.isModel(parsed.source) || ModelRules.isFileShape(parsed.source)) return emptyList()
 
 		return parsed.types.filter { it.kind == Tree.Kind.CLASS || it.kind == Tree.Kind.RECORD }.flatMap { type ->
 			val copied = copied(type) + collected(type)

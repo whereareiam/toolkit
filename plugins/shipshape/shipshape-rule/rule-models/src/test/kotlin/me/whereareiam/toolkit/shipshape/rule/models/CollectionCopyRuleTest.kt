@@ -121,6 +121,27 @@ class CollectionCopyRuleTest {
 		)
 	}
 
+	@Test
+	fun `a type below a folder the build names as one of models copies what it is handed`() {
+		val fixture = LayoutFixture.service(directory, valueFolders = setOf("packet"))
+			.java("session-api", "main", "com.example.session.packet.LoginPacket", """
+				import java.util.List;
+
+				public class LoginPacket {
+					private final List<String> names;
+
+					public LoginPacket(List<String> names) {
+						this.names = names;
+					}
+				}
+			""".trimIndent())
+
+		assertThat(fixture.breaches(rule)).containsExactly(
+			"collection-copy session-api/src/main/java/com/example/session/packet/LoginPacket.java:6 keeps the List names as it " +
+				"was handed in; copy it where it is assigned (copyOf), or let the builder collect it (@Singular)",
+		)
+	}
+
 	private companion object {
 		const val MODEL = "session-api/src/main/java/com/example/session/model"
 		const val ASKED = "copy it where it is assigned (copyOf), or let the builder collect it (@Singular)"

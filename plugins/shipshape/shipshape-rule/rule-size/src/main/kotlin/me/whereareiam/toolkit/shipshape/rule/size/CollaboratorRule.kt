@@ -11,11 +11,11 @@ import me.whereareiam.toolkit.shipshape.api.type.Enforcement
 import me.whereareiam.toolkit.shipshape.api.type.RoleFolder
 
 /**
- * A class of main code outside `model/` and `config/` holds at most eight collaborators: the fields of its
- * instances, however they are set (a constructor, `@RequiredArgsConstructor`, a builder), or the parameters of a
- * constructor written by hand where it takes more. A wiring method, one that carries an annotation the build names in
- * `shipshape { wiringAnnotations }` (Spring's `Bean`), takes at most eight. A class with more holds more than one job,
- * and is split by use case.
+ * A class of main code outside `config/`, `model/` and the folders the build names as ones of models holds at most
+ * eight collaborators: the fields of its instances, however they are set (a constructor, `@RequiredArgsConstructor`,
+ * a builder), or the parameters of a constructor written by hand where it takes more. A wiring method, one that
+ * carries an annotation the build names in `shipshape { wiringAnnotations }` (Spring's `Bean`), takes at most eight.
+ * A class with more holds more than one job, and is split by use case.
  */
 internal class CollaboratorRule : ShapeRule {
 	override val id = "collaborators"
@@ -25,7 +25,7 @@ internal class CollaboratorRule : ShapeRule {
 
 	override fun check(parsed: ParsedSource, context: RuleContext): List<Breach> {
 		val source = parsed.source
-		if (!source.main || HELD_APART.any(source::isBelow)) return emptyList()
+		if (!source.main || source.isBelow(RoleFolder.CONFIG) || context.isModel(source)) return emptyList()
 
 		val classes = parsed.types.filter { it.kind == Tree.Kind.CLASS && it.simpleName.isNotEmpty() }.mapNotNull { type ->
 			val held = maxOf(ParsedSource.instanceFields(type).size, constructors(type).maxOfOrNull { it.parameters.size } ?: 0)
@@ -52,8 +52,5 @@ internal class CollaboratorRule : ShapeRule {
 	internal companion object {
 		/** How many collaborators a class holds at most. */
 		const val LIMIT = 8
-
-		/** The folders of values, whose fields are what they are and no collaborators. */
-		val HELD_APART = listOf(RoleFolder.MODEL, RoleFolder.CONFIG)
 	}
 }

@@ -61,6 +61,10 @@ abstract class VerifyCategory : DefaultTask() {
 	@get:Input
 	abstract val wiringAnnotations: SetProperty<String>
 
+	/** The folders of the build's own that hold models as `model/` does. */
+	@get:Input
+	abstract val valueFolders: SetProperty<String>
+
 	/** The id namespaces of the build's own convention plugins, which the rules of build files read. */
 	@get:Input
 	abstract val conventionPlugins: SetProperty<String>
@@ -163,6 +167,6 @@ abstract class VerifyCategory : DefaultTask() {
 		if (roots.isEmpty())
 			throw GradleException("$name needs the packages the build's own types lie in: set shipshape { packageRoots } or the group")
 
-		return RuleContext(modules.get(), roots, wiringAnnotations.get())
+		return RuleContext(modules.get(), roots, wiringAnnotations.get(), valueFolders.get())
 	}
 }

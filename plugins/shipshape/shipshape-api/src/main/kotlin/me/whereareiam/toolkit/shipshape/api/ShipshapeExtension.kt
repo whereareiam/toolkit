@@ -12,6 +12,7 @@ import org.gradle.api.provider.SetProperty
  * ```kotlin
  * shipshape {
  * 	packageRoots.add("com.example")
+ * 	valueFolders.add("packet")
  * 	exempt(LanguageRules.CATCHES_EVERYTHING, "com.example.delivery.DeliveryWorker", "A delivery that fails must not end the worker")
  * }
  * ```
@@ -44,6 +45,15 @@ interface ShipshapeExtension {
 	 * lies below one is a convention, as an id of one word always is (`plugin-order`).
 	 */
 	val conventionPlugins: SetProperty<String>
+
+	/**
+	 * The folders of the build's own that hold models as `model/` does, `packet` for protocol packets: every type below
+	 * one is a value. The rules of models hold them as they hold the types below `model/` (`immutable-model`,
+	 * `collection-copy`, `nested-record`), a builder may make them (`builder-place`), their fields are no collaborators
+	 * (`collaborators`) and they state the nullability of their fields (`stated-nullability`). Each is one folder's
+	 * name, a word in lower case.
+	 */
+	val valueFolders: SetProperty<String>
 
 	/**
 	 * The language level the Java sources are written in. The shape of the classes is parsed at that level, and no rule

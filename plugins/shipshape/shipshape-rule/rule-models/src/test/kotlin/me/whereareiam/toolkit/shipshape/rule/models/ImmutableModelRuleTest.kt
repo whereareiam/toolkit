@@ -94,6 +94,21 @@ class ImmutableModelRuleTest {
 		)
 	}
 
+	@Test
+	fun `a type below a folder the build names as one of models is held as a model`() {
+		val fixture = LayoutFixture.service(directory, valueFolders = setOf("packet"))
+			.java("session-api", "main", "com.example.session.packet.LoginPacket", """
+				public class LoginPacket {
+					private String name;
+				}
+			""".trimIndent())
+
+		assertThat(fixture.breaches(rule)).containsExactly(
+			"immutable-model session-api/src/main/java/com/example/session/packet/LoginPacket.java:4 declares the field name of " +
+				"LoginPacket without final; a model is immutable: its fields are final, and a changed value is a new model",
+		)
+	}
+
 	private companion object {
 		const val MODEL = "session-api/src/main/java/com/example/session/model"
 		const val ASKED = "a model is immutable: its fields are final, and a changed value is a new model"

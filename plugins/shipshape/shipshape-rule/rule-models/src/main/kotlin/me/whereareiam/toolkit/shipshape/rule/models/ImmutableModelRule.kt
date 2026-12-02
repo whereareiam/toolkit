@@ -10,12 +10,12 @@ import me.whereareiam.toolkit.shipshape.api.ShapeRule
 import me.whereareiam.toolkit.shipshape.api.java.ParsedSource
 import me.whereareiam.toolkit.shipshape.api.report.Breach
 import me.whereareiam.toolkit.shipshape.api.type.Enforcement
-import me.whereareiam.toolkit.shipshape.api.type.RoleFolder
 import javax.lang.model.element.Modifier
 import javax.lang.model.type.TypeKind
 
 /**
- * A model is immutable. A class below `model/` declares every field of its instances final, has no
+ * A model is immutable. A class below `model/` or a folder the build names as one of models ([RuleContext.valueFolders])
+ * declares every field of its instances final, has no
  * setter, and carries neither `@Data` nor `@Setter`; a changed value is a new model.
  *
  * The shape of a configuration file below `model/config/` is not held: the library that reads the file sets
@@ -31,7 +31,7 @@ internal class ImmutableModelRule : ShapeRule {
 	override val enforcement = Enforcement.FAILS
 
 	override fun check(parsed: ParsedSource, context: RuleContext): List<Breach> {
-		if (!parsed.source.main || !parsed.source.isBelow(RoleFolder.MODEL) || ModelRules.isFileShape(parsed.source)) return emptyList()
+		if (!parsed.source.main || !context.isModel(parsed.source) || ModelRules.isFileShape(parsed.source)) return emptyList()
 
 		return parsed.types.filter { it.kind == Tree.Kind.CLASS && it.simpleName.isNotEmpty() && !it.simpleName.endsWith(BUILDER) }
 			.flatMap { model -> mutable(model).map { (place, does) -> breach(parsed, place, does) } }

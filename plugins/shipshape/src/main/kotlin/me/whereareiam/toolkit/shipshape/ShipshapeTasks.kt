@@ -45,6 +45,7 @@ internal class ShipshapeTasks(
 			packageRoots.set(extension.packageRoots)
 			wiringAnnotations.set(extension.wiringAnnotations)
 			conventionPlugins.set(extension.conventionPlugins)
+			valueFolders.set(extension.valueFolders)
 			exemptions.set(rules.map { extension.registry.declared(it.flatMap(Rule::exemptions).toSet()) })
 			buildFile.set(project.buildFile.relativeTo(project.rootDir).invariantSeparatorsPath)
 			javaRelease.set(extension.javaRelease)
