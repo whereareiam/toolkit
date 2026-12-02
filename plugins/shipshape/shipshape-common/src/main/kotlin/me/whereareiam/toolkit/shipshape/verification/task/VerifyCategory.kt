@@ -45,6 +45,11 @@ abstract class VerifyCategory : DefaultTask() {
 	@get:Input
 	abstract val category: Property<RuleCategory>
 
+	/** Why the build defers the category, whose breaches then only warn; absent where the build holds its rules. */
+	@get:Input
+	@get:Optional
+	abstract val deferral: Property<String>
+
 	/** The category's rules, held by the configuration cache; [ruleSet] is what tells a changed set. */
 	@get:Internal
 	abstract val rules: ListProperty<Rule>
@@ -120,7 +125,11 @@ abstract class VerifyCategory : DefaultTask() {
 		val kinds = rules.flatMap(Rule::exemptions).toSet()
 		val findings = DeclaredExemptions(exemptions.get(), buildFile.get()).excuse(found, kinds)
 
-		BreachReport(findings).conclude(name, report.get().asFile, logger, "The rules of ${category.get()} were violated")
+		val breaches = BreachReport(findings)
+		val deferred = deferral.orNull
+		if (deferred != null) return breaches.concludeDeferred(name, category.get().id, report.get().asFile, logger, deferred)
+
+		breaches.conclude(name, report.get().asFile, logger, "The rules of ${category.get()} were violated")
 	}
 
 	private fun shape(rules: List<ShapeRule>, context: RuleContext): List<Pair<Rule, Breach>> {

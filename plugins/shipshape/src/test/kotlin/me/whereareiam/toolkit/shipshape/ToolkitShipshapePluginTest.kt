@@ -89,6 +89,28 @@ class ToolkitShipshapePluginTest {
 	}
 
 	@Test
+	fun `a deferred category warns of its breaches in check, and fails once the build keeps its rules`() {
+		val deferring = "import me.whereareiam.toolkit.shipshape.rule.imports.ImportRules\n\n$ROOT\nshipshape {\n" +
+			"\tdefer(ImportRules.CATEGORY, \"Sessions still imports whole packages\")\n}\n"
+		val build = ShipshapeBuild.service(directory, deferring)
+			.write("$COMMON/Sessions.java", SESSIONS.replace("import java.util.List;", "import java.util.*;"))
+
+		val deferred = build.build("check")
+
+		assertThat(deferred.task(":verifyImports")?.outcome).isEqualTo(TaskOutcome.SUCCESS)
+		assertThat(deferred.output).contains(
+			"verifyImports: the standard is not kept in 1 place. The build defers the rules of imports: Sessions still imports " +
+				"whole packages\n - wildcard-import $COMMON/Sessions.java:3 imports java.util.* whole;",
+		)
+
+		build.write("$COMMON/Sessions.java", SESSIONS)
+
+		assertThat(build.fail("check").output).contains(
+			"The build keeps the rules of imports, which shipshape defers (Sessions still imports whole packages); remove its defer",
+		)
+	}
+
+	@Test
 	fun `the configuration cache keeps the rules, and a build it reuses holds them alike`() {
 		val build = ShipshapeBuild.service(directory)
 

@@ -1,6 +1,7 @@
 package me.whereareiam.toolkit.shipshape.verification
 
 import me.whereareiam.toolkit.shipshape.api.BuildRule
+import me.whereareiam.toolkit.shipshape.api.RuleCategory
 import me.whereareiam.toolkit.shipshape.api.ShapeRule
 import me.whereareiam.toolkit.shipshape.api.ShipshapeExtension
 import me.whereareiam.toolkit.shipshape.api.SourceRule
@@ -24,4 +25,6 @@ abstract class DefaultShipshapeExtension : ShipshapeExtension {
 
 	override fun exempt(kind: ExemptionKind, place: String, reason: String, block: String) =
 		registry.declare(kind, place, reason, block)
+
+	override fun defer(category: RuleCategory, reason: String) = registry.defer(category, reason)
 }

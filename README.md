@@ -482,6 +482,24 @@ shipshape {
 }
 ```
 
+
+### Adopting a category at a time
+
+A build that does not keep every category yet defers the ones it still breaks, each with what is still wrong:
+
+```kotlin
+import me.whereareiam.toolkit.shipshape.rule.types.TypeRules
+
+shipshape {
+    defer(TypeRules.CATEGORY, "States of the process family are still strings")
+}
+```
+
+A deferred category's task still runs in `check`, but prints its breaches as a warning with the reason instead of
+failing the build; the categories the build keeps fail it from then on. Once nothing breaks a deferred category,
+its task fails until the `defer` is removed, as a declaration that excuses nothing does, so a category the build has
+come to keep is held from then on.
+
 ### Modules
 
 | Module | Artifact | Holds |
