@@ -37,9 +37,10 @@ plugins {
 }
 ```
 
-Releases are versioned `0.3.0` and are listed on the releases page. A development build of a branch is versioned
-`<branch>-<short commit>`, such as `dev-e2f8ced`, and is published to the same repository, so a build can pin a
-change before it is released; it is listed on the releases page as a pre-release of that name.
+Releases are versioned `0.3.0` and are listed on the releases page. A development build is versioned as the next
+release with its commit, such as `0.4.1-dev.e2f8ced`, and is published to the same repository, so a build can pin a
+change before it is released; it is listed on the releases page as a pre-release of that name. Gradle orders it above
+every earlier release and below the release itself.
 
 ## Plugins
 
@@ -607,7 +608,7 @@ BreachReport(findings).conclude(name, report.get().asFile, logger, "The rules of
 
 ### What it is for
 
-CI decides a build's version: a release workflow publishes `1.2.3`, a development build `dev-e2f8ced`, and a build on
+CI decides a build's version: a release workflow publishes `1.2.3`, a development build `1.2.3-dev.e2f8ced`, and a build on
 a developer's machine has none. The versioning plugin reads that version from an environment variable, so the build
 script never hard-codes it, and tells releases from development builds.
 
@@ -630,7 +631,8 @@ top of the build script, or use `toolkitVersioning.resolvedVersion()`.
 ### Release or development
 
 `toolkitVersioning.resolvedChannel()` is `release` when the version is a semantic version, optionally prefixed with
-`v` (`1.2.3`, `v1.2.3-rc.1`, `1.2.3+build.5`), and `development` for anything else, such as `dev` or `dev-e2f8ced`.
+`v` (`1.2.3`, `v1.2.3-rc.1`, `1.2.3+build.5`), and `development` for anything else, such as `dev` or a development
+build `1.2.3-dev.e2f8ced`.
 A build can use it to choose where to publish:
 
 ```kotlin

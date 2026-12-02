@@ -8,7 +8,7 @@ on:
         required: true
         type: string
       version:
-        description: Artifact version; defaults to <branch>-<short commit>, a leading v is dropped.
+        description: Artifact version; defaults to a development build of the next release, such as 3.0.0-dev.a92e014., a leading v is dropped.
         required: false
         type: string
         default: ""
@@ -28,6 +28,7 @@ on:
 permissions:
   contents: read
   checks: write
+  pull-requests: read
 
 jobs:
   build:
@@ -43,20 +44,11 @@ jobs:
           ref: ${{ inputs.ref }}
           persist-credentials: false
 
-      # Development builds publish <branch>-<short commit>, such as dev-e2f8ced, which builds pin.
       - name: Resolve artifact identity
         id: identity
-        env:
-          REQUESTED_VERSION: ${{ inputs.version }}
-          BRANCH: ${{ github.head_ref || github.ref_name }}
-        run: |
-          set -euo pipefail
-          commit="$(git rev-parse HEAD)"
-          version="${REQUESTED_VERSION#v}"
-          [[ -n "$version" ]] || version="${BRANCH//\//-}-${commit::7}"
-          [[ "$version" =~ ^[A-Za-z0-9][A-Za-z0-9._+-]*$ ]] || { echo "Invalid artifact version: $version" >&2; exit 1; }
-          echo "version=$version" >> "$GITHUB_OUTPUT"
-          echo "commit=$commit" >> "$GITHUB_OUTPUT"
+        uses: whereareiam/devops/primitive/release/version/resolve@feature/development-version
+        with:
+          version: ${{ inputs.version }}
 
       - uses: whereareiam/devops/primitive/setup/gradle@v3
 
