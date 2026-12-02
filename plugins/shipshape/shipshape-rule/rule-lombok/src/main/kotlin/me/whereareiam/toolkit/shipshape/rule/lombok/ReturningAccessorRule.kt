@@ -16,6 +16,9 @@ import javax.lang.model.element.Modifier
  * An accessor of main code that only returns the field it is named after is not written by hand;
  * Lombok's `@Getter` writes it. One that carries an annotation Lombok would not copy stays as it is.
  *
+ * Lombok writes no `synchronized` method either: an accessor that reads its field under the lock others write it
+ * under stays as it is.
+ *
  * Lombok writes no `final` method: a `final` accessor of a class that can be extended stays, as it keeps the class's
  * subclasses from changing what it answers. In a `final` class the word changes nothing, and Lombok writes the accessor.
  *
@@ -52,7 +55,8 @@ internal class ReturningAccessorRule : ShapeRule {
 	/** The field [method] returns and does nothing else, or `null` when it is no such method. */
 	private fun returned(method: MethodTree): String? {
 		val modifiers = method.modifiers
-		val plain = Modifier.STATIC !in modifiers.flags && COPIED.containsAll(ParsedSource.names(modifiers.annotations))
+		val plain = Modifier.STATIC !in modifiers.flags && Modifier.SYNCHRONIZED !in modifiers.flags
+			&& COPIED.containsAll(ParsedSource.names(modifiers.annotations))
 		if (method.parameters.isNotEmpty() || !plain) return null
 
 		val returned = (method.body?.statements?.singleOrNull() as? ReturnTree)?.expression
