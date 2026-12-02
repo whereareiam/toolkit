@@ -80,6 +80,27 @@ class ToolkitVersioningPluginTest {
     }
 
     @Test
+    fun `classifies a development build of the next release as development`() {
+        writeBuild(
+            """
+            plugins {
+                id 'me.whereareiam.toolkit.versioning'
+            }
+
+            tasks.register('printVersioning') {
+                doLast {
+                    println("channel=${'$'}{toolkitVersioning.resolvedChannel().get()}")
+                }
+            }
+            """.trimIndent()
+        )
+
+        val result = runner(mapOf("VERSION" to "0.4.1-dev.e2f8ced")).withArguments("printVersioning").build()
+
+        assertTrue(result.output.contains("channel=development"))
+    }
+
+    @Test
     fun `respects custom environment variable default version and channel override`() {
         writeBuild(
             """
