@@ -150,6 +150,24 @@ class RuleRegistryTest {
 		override fun check(file: BuildFile, context: RuleContext): List<Breach> = emptyList()
 	}
 
+	@Test
+	fun `a deferred category keeps its reason, and a blank reason, a second deferral or a category without rules is refused`() {
+		registry.register(Shape("class-size", category = SIZE))
+		registry.defer(SIZE, "The planner is still one class")
+
+		assertThat(registry.deferralOf(SIZE)).isEqualTo("The planner is still one class")
+		assertThat(registry.deferralOf(DIGESTS)).isNull()
+		assertThatThrownBy { registry.defer(SIZE, "Again") }
+			.isInstanceOf(GradleException::class.java).hasMessage("shipshape defers size already")
+		assertThatThrownBy { registry.defer(BUILD_FILES, " ") }.isInstanceOf(GradleException::class.java)
+			.hasMessage("shipshape defers build-files without a reason; say what is still wrong")
+
+		registry.defer(DIGESTS, "No digest is owned yet")
+
+		assertThatThrownBy { registry.deferralOf(SIZE) }
+			.isInstanceOf(GradleException::class.java).hasMessage("shipshape defers digests, a category no rule lies in")
+	}
+
 	private companion object {
 		val OWNS_DIGEST = ExemptionKind("ownsDigest")
 		val DIGESTS = RuleCategory("digests", "Verifies who computes a digest.")

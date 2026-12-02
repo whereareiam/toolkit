@@ -104,6 +104,28 @@ class BreachReportTest {
 			.endsWith("\nshipped-file-current 1: 1 place")
 	}
 
+	@Test
+	fun `a deferred category warns of every breach, whatever its rule's enforcement, and fails once it has none`(
+		@TempDir directory: File,
+	) {
+		val report = BreachReport(breaches.take(2))
+		val file = File(directory, "report.txt")
+
+		assertThat(report.deferredWarning("verifyImports", "imports", "The adapters still import whole packages")).isEqualTo(
+			"verifyImports: the standard is not kept in 2 places. The build defers the rules of imports: The adapters still import " +
+				"whole packages\n" +
+				"""
+					 - hand-written-logger a/First.java:3 declares the logger LOGGER by hand
+					 - shipped-file-current lombok.config:9 is a text an older convention shipped
+					hand-written-logger 1, shipped-file-current 1: 2 places
+				""".trimIndent(),
+		)
+		assertThatThrownBy { BreachReport(emptyList()).concludeDeferred("verifyImports", "imports", file, logger, "Reason") }
+			.isInstanceOf(GradleException::class.java)
+			.hasMessage("The build keeps the rules of imports, which shipshape defers (Reason); remove its defer")
+		assertThat(file.readText()).isEqualTo("The standard is kept.\n")
+	}
+
 	private companion object {
 		const val SHIPPED_FILE = "shipped-file-current"
 		const val LOGGER = "hand-written-logger"

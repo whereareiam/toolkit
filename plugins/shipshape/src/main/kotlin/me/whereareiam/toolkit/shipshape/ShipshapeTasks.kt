@@ -40,6 +40,7 @@ internal class ShipshapeTasks(
 			group = LifecycleBasePlugin.VERIFICATION_GROUP
 			description = category.description
 			this.category.set(category)
+			deferral.set(project.provider { extension.registry.deferralOf(category) })
 			this.rules.set(rules)
 			modules.set(project.provider(this@ShipshapeTasks::modules))
 			packageRoots.set(extension.packageRoots)

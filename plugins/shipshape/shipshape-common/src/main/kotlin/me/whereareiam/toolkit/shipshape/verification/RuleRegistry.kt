@@ -13,8 +13,9 @@ import org.gradle.api.GradleException
 
 /**
  * Every rule and exemption kind a build registers, built in or through the `shipshape` block, the categories the rules
- * lie in, and the places the build excuses. It refuses a second rule of one id, two categories of one id that say
- * different things, a second kind of one method, and a declaration of a kind nobody registered.
+ * lie in, the places the build excuses and the categories it defers. It refuses a second rule of one id, two categories
+ * of one id that say different things, a second kind of one method, a declaration of a kind nobody registered, and a
+ * deferral of a category no rule lies in.
  */
 class RuleRegistry {
 	private val rules = mutableListOf<Rule>()
@@ -22,6 +23,7 @@ class RuleRegistry {
 	private val categoryActions = mutableListOf<(RuleCategory) -> Unit>()
 	private val kinds = linkedMapOf<String, ExemptionKind>()
 	private val declarations = ExemptionDeclarations()
+	private val deferrals = linkedMapOf<RuleCategory, String>()
 
 	/** Adds a rule that reads the shape of the Java classes. */
 	fun register(rule: ShapeRule) = add(rule)
@@ -48,6 +50,21 @@ class RuleRegistry {
 
 		declarations.declare(kind, place, reason, block)
 	}
+
+	/**
+	 * Defers [category] for [reason].
+	 *
+	 * @throws GradleException when the reason is blank or the category is deferred already
+	 */
+	fun defer(category: RuleCategory, reason: String) {
+		if (reason.isBlank()) throw GradleException("shipshape defers ${category.id} without a reason; say what is still wrong")
+		if (category in deferrals) throw GradleException("shipshape defers ${category.id} already")
+
+		deferrals[category] = reason
+	}
+
+	/** Why the build defers [category], or `null` when it holds the category's rules. */
+	fun deferralOf(category: RuleCategory): String? = checked().let { deferrals[category] }
 
 	/** Runs [action] for every category a rule lies in, those registered already and each that a later rule brings. */
 	fun eachCategory(action: (RuleCategory) -> Unit) {
@@ -102,6 +119,9 @@ class RuleRegistry {
 		val unread = kinds.values.firstOrNull { it !in readers }
 		if (unread != null)
 			throw GradleException("No rule reads the exemption kind ${unread.method}; a kind is registered with the rule that reads it")
+
+		val ruleless = deferrals.keys.firstOrNull { categories[it.id] != it }
+		if (ruleless != null) throw GradleException("shipshape defers ${ruleless.id}, a category no rule lies in")
 	}
 
 	/** Every kind a rule reads, with the categories whose rules read it. */

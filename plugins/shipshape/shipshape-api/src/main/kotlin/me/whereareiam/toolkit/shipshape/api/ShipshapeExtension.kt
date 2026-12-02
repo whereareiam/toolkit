@@ -93,6 +93,25 @@ interface ShipshapeExtension {
 	 */
 	fun exempt(kind: ExemptionKind, place: String, reason: String, block: String = NAME)
 
+	/**
+	 * Defers [category] while the build still breaks its rules: its task runs in `check` as before, but reports each
+	 * breach as a warning instead of failing the build. A build adopts the standard one category at a time this way,
+	 * and the categories it already keeps hold from then on.
+	 *
+	 * ```kotlin
+	 * shipshape {
+	 * 	defer(TypeRules.CATEGORY, "States and kinds of the process family are still strings")
+	 * }
+	 * ```
+	 *
+	 * A deferral whose category has no breach left fails its task, as an exemption that excuses nothing does: remove it,
+	 * and the category fails the build from then on.
+	 *
+	 * @param reason what is still wrong in the build, which the task prints with its warnings
+	 * @throws GradleException when the reason is blank or the category is deferred already
+	 */
+	fun defer(category: RuleCategory, reason: String)
+
 
 	companion object {
 		/** The name of the block in the root build file, and of the extension. */

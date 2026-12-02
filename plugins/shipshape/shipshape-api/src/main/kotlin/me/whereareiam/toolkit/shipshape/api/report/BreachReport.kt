@@ -50,6 +50,39 @@ class BreachReport(findings: List<Finding>) {
 		if (failures.isNotEmpty()) throw GradleException("$broken:\n" + lines(failures))
 	}
 
+	/**
+	 * What a build prints of a category it defers: every breach, whatever its rule's enforcement, with the reason.
+	 *
+	 * @param task the task that found the breaches, `verifyTypes`
+	 * @param category the deferred category, `types`
+	 * @param reason what the build says is still wrong, as `shipshape { defer }` gives it
+	 * @return each breach with its place and the count of each rule, or `null` when there is none
+	 */
+	fun deferredWarning(task: String, category: String, reason: String): String? {
+		if (findings.isEmpty()) return null
+
+		return "$task: the standard is not kept in ${places(findings.size)}. The build defers the rules of $category: $reason\n" +
+			lines(findings) + "\n${counts(findings)}"
+	}
+
+	/**
+	 * Ends the task of a category the build defers: writes every breach to [file] and prints each through [logger] as
+	 * a warning, whatever its rule's enforcement ([deferredWarning]).
+	 *
+	 * @param task the task that found the breaches, `verifyTypes`
+	 * @param category the deferred category, `types`
+	 * @param reason what the build says is still wrong, as `shipshape { defer }` gives it
+	 * @throws GradleException when nothing breaks the category's rules, so the deferral defers nothing
+	 */
+	fun concludeDeferred(task: String, category: String, file: File, logger: Logger, reason: String) {
+		file.parentFile.mkdirs()
+		file.writeText(text())
+		val warning = deferredWarning(task, category, reason)
+			?: throw GradleException("The build keeps the rules of $category, which shipshape defers ($reason); remove its defer")
+
+		logger.warn(warning)
+	}
+
 	private companion object {
 		/** [findings] as the lines of a failure, each naming its rule, its place and what is asked. */
 		fun lines(findings: List<Finding>): String = findings.joinToString("\n") { " - ${it.sentence}" }
