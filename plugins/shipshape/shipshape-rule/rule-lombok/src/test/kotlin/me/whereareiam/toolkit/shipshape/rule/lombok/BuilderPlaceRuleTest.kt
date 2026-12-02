@@ -36,6 +36,18 @@ class BuilderPlaceRuleTest {
 		)
 	}
 
+	@Test
+	fun `a value by its own shape is built wherever it lies, and a class of logic beside it is not`() {
+		val fixture = LayoutFixture.service(directory)
+			.java("session-api", "main", "com.example.session.packet.LoginPacket", "@Value\n@Builder\npublic class LoginPacket {\n}\n")
+			.java("session-api", "main", "com.example.session.packet.PacketSender", built("PacketSender"))
+
+		assertThat(fixture.breaches(rule)).containsExactly(
+			"builder-place session-api/src/main/java/com/example/session/packet/PacketSender.java:3 builds PacketSender with " +
+				"@Builder; $ASKED",
+		)
+	}
+
 	/** A class named [name] that carries `@Builder`. */
 	private fun built(name: String): String = "@Builder\npublic class $name {\n}\n"
 
@@ -43,7 +55,7 @@ class BuilderPlaceRuleTest {
 	private fun holding(member: String): String = "public class Sessions {\n\t$member\n}\n"
 
 	private companion object {
-		const val ASKED = "a builder makes a value below model/ or config/, a class of logic takes its collaborators through " +
-			"@RequiredArgsConstructor"
+		const val ASKED = "a builder makes a value, below model/ or config/ or carrying @Value, a class of logic takes its " +
+			"collaborators through @RequiredArgsConstructor"
 	}
 }

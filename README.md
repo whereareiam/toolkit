@@ -381,7 +381,7 @@ excuses something. Each table below is one category and its task, `verify<Catego
 | `assigning-constructor` | shape | A constructor that only assigns its parameters is Lombok's, where they are the fields Lombok takes: the required ones or all of them |
 | `returning-accessor` | shape | An accessor that only returns its field is Lombok's `@Getter`, but a `synchronized` one, and a `final` one of a class that can be extended, as Lombok writes neither |
 | `accessors-annotation` | text | No file carries `@Accessors` |
-| `builder-place` | shape | `@Builder` stands on a class below `model/` or `config/`, on a member type, or in tests |
+| `builder-place` | shape | `@Builder` stands on a class below `model/` or `config/`, on a class carrying Lombok's `@Value`, on a member type, or in tests |
 
 #### Models and records: `verifyModels`, `shipshape-rule-models`
 
