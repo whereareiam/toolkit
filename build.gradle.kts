@@ -31,6 +31,12 @@ subprojects {
             publications.withType<MavenPublication>().matching { it.name == "pluginMaven" }.configureEach {
                 artifactId = artifactOf(project)
             }
+            if (project.parent?.path == ":libraries") {
+                publications.create<MavenPublication>("library") {
+                    artifactId = project.name
+                    from(components["java"])
+                }
+            }
             repositories {
                 maven {
                     name = "whereAreIAm"
@@ -76,7 +82,7 @@ subprojects {
 }
 
 /**
- * The artifact of a module below `plugins/`: a plugin is published under its folder's name, and a module inside a
+ * The artifact of a module below `plugins/`, while a library below `libraries/` is published under its folder's name: a plugin is published under its folder's name, and a module inside a
  * plugin under its parent's artifact and its own name without the parent's role word, so `shipshape-rule/rule-flow`
  * publishes as `shipshape-rule-flow` and `shipshape/shipshape-api` as `shipshape-api`.
  */

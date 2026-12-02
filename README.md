@@ -2,7 +2,8 @@
 
 Gradle plugins for modular builds: they find a build's projects, check the boundaries between its modules, hold its
 code to a standard, version it, collect its release files, and publish it to Maven and Docker registries. Each plugin stands on its own; a build
-applies only the ones it needs.
+applies only the ones it needs. Beside them, [libraries](#libraries) that builds and programs use as ordinary
+dependencies.
 
 | Plugin | ID | Applied in | What it does |
 | --- | --- | --- | --- |
@@ -873,9 +874,62 @@ toolkitPublishDocker {
 
 </details>
 
+## Libraries
+
+A library is an ordinary dependency, `me.whereareiam.toolkit:<name>`, from the same repository as the plugins, which
+a project adds to its `repositories` and a build script to its build logic's dependencies.
+
+<details>
+<summary><strong>Linkage</strong> · <code>me.whereareiam.toolkit:linkage</code></summary>
+
+### What it is for
+
+Code compiled against one version of a library may not link against another: a method was removed, an instance
+method became static, an interface became a class, or a member became protected. The JVM reports each only when it
+links the code, as a `NoSuchMethodError`, `IncompatibleClassChangeError` or `IllegalAccessError`. Linkage finds them
+before that, from class files alone, without loading a class: a build checks compiled classes against every class
+path they will run on, and a program checks its own classes against the class path it runs on before it uses them.
+
+It knows what each instruction requires, which a check of names alone misses: a class or an interface, a static or
+an instance member, and access from the referencing class, public, protected to a subclass, package-private to the
+same package or private to the same top-level class. Members inherited from superclasses, interfaces and JDK types
+resolve as the JVM resolves them. It depends on ASM alone.
+
+### Using it
+
+```kotlin
+dependencies {
+    implementation("me.whereareiam.toolkit:linkage:0.4.0")
+}
+```
+
+```java
+Linkage linkage = Linkage.of(List.of(Path.of("build/classes/java/main")));
+try (JdkClasses jdk = JdkClasses.open(javaHome);
+     ClassPath classpath = ClassPath.open(List.of(Path.of("build/classes/java/main"), release), jdk)) {
+    for (LinkageProblem problem : linkage.problems(classpath))
+        System.out.println(problem);
+}
+```
+
+`Linkage.of` reads the references of every class of class directories and JAR files. `problems` resolves each on a
+class path, which holds the checked classes themselves as well as what they run with, and groups the references that
+fail one way on one class or member, naming every class that holds them:
+
+```text
+method lib.Api count()I is not static, linked as static, referenced by demo.Adapter
+missing method lib.Api removed()V, referenced by demo.Adapter, demo.Other
+```
+
+`JdkClasses.open(javaHome)` reads the JDK a class path runs on, such as the one of a project's toolchain; a program
+checking itself uses `ClassPath.running()`, its own `java.class.path` on its own JDK. `Linkage.references()` lists
+every reference with the class that holds it, for a build that asks which classes a class uses.
+
+</details>
+
 ## Developing Toolkit
 
-`./gradlew build` compiles, tests and validates every plugin. To try a change from another build, publish it to Maven
+`./gradlew build` compiles, tests and validates every plugin and library. To try a change from another build, publish it to Maven
 Local under a version of its own and add `mavenLocal()` to that build's plugin repositories:
 
 ```shell
