@@ -1,7 +1,8 @@
 # AGENTS.md
 
 Toolkit is a set of Gradle plugins for modular builds: architecture verification, code standards, versioning, release
-distribution, project discovery, and Maven and Docker publishing. Other whereareiam projects apply them, often
+distribution, project discovery, and Maven and Docker publishing, and of libraries that builds and programs use as
+ordinary dependencies. Other whereareiam projects apply them, often
 at a development version such as `dev-e2f8ced`.
 
 ## Modules
@@ -32,6 +33,14 @@ its plugin marker; a plugin made of several modules keeps them below its folder:
 - `publish-maven`: `me.whereareiam.toolkit.publish.maven`, Maven publishing to `registry.whereareiam.me`.
 - `publish-docker`: `me.whereareiam.toolkit.publish.docker`, Docker build, login and push tasks.
 
+Every folder under `libraries/` is one Java library, published as `me.whereareiam.toolkit:<folder>` from its
+`library` publication, which the root build creates. A library is written in Java with Lombok's fluent accessors
+(`lombok.config`), because programs load it at run time without Kotlin's standard library:
+
+- `linkage`: checks that compiled classes link against a class path as the JVM links them, from class files and
+  without loading a class (`Linkage`, `ClassPath`, `JdkClasses`): missing classes and members, class against
+  interface, static against instance, and access from the referencing class. It depends on ASM alone.
+
 The root `build.gradle.kts` sets the group `me.whereareiam.toolkit`, the Java 21 toolchain and the publishing
 repository. The version comes from the `VERSION` environment variable and is `dev` without it. `./gradlew publish`
 publishes to `https://registry.whereareiam.me/maven/packages` (`PUBLISH_*` variables, see the README); there is no
@@ -39,7 +48,7 @@ Gradle Plugin Portal publication.
 
 ## Build and test
 
-- `./gradlew build`: compiles, tests and validates every plugin (`validatePlugins`); this is what pull request
+- `./gradlew build`: compiles, tests and validates every plugin (`validatePlugins`) and library; this is what pull request
   checks run.
 - `./gradlew :plugins:distribution:test` and similar for one plugin.
 - `VERSION=<version> ./gradlew publishToMavenLocal` to try a plugin from another build through `mavenLocal()`.
@@ -70,9 +79,10 @@ label. Readers are developers whose builds apply Toolkit's plugins.
 
 - Titles use `Area: Description`, with a past-tense description of what changed for a build:
   `Introduced`, `Changed`, `Fixed`, `Removed`.
-- Areas are the plugins: `Architecture`, `Shipshape`, `Distribution`, `Versioning`, `Discovery`, `Maven`, `Docker`. A change
+- Areas are the plugins and libraries: `Architecture`, `Shipshape`, `Distribution`, `Versioning`, `Discovery`, `Maven`,
+  `Docker`, `Linkage`. A change
   across plugins takes `Publishing` when it is about publishing, otherwise `Toolkit`. Add an area only for a new
-  plugin, and add it to this list in the same pull request. Never use class or task names as an area.
+  plugin or library, and add it to this list in the same pull request. Never use class or task names as an area.
 
 | Label | Use for |
 | --- | --- |

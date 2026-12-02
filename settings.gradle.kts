@@ -1,5 +1,6 @@
 rootProject.name = "toolkit"
 
+include(":libraries:linkage")
 include(":plugins:publish-maven")
 include(":plugins:publish-docker")
 include(":plugins:versioning")
