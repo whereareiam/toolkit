@@ -441,7 +441,7 @@ excuses something. Each table below is one category and its task, `verify<Catego
 
 | Rule | Reads | What it asks |
 | --- | --- | --- |
-| `test-name` | text | A test is named `<Class>Test` or `<Class>IntegrationTest` after a class of its package and module, and the second name goes with `@Tag("integration")`; the class may lie in any source set of code, such as `generator`, and a module with no code beside its tests is a suite whose tests name no class |
+| `test-name` | text | A test is named `<Class>Test` or `<Class>IntegrationTest` after a class of its package and module, and the second name goes with `@Tag("integration")`; the class may lie in any source set of code, such as `generator`, and a module without main code is a suite whose tests name no class |
 | `module-test` | text | A module whose classes do something holds a test |
 | `test-clock` | text | The code of tests declares no class extending `Clock`; a library of test fixtures holds the one clock |
 | `fixed-sleep` | text | The code of tests never calls `Thread.sleep` |
