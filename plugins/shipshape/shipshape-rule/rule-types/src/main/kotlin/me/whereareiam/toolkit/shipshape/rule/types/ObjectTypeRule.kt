@@ -4,6 +4,7 @@ import com.sun.source.tree.ClassTree
 import com.sun.source.tree.MethodTree
 import com.sun.source.tree.Tree
 import com.sun.source.tree.VariableTree
+import me.whereareiam.toolkit.architecture.type.ArchitectureKind
 import me.whereareiam.toolkit.shipshape.api.RuleContext
 import me.whereareiam.toolkit.shipshape.api.ShapeRule
 import me.whereareiam.toolkit.shipshape.api.java.ParsedSource
@@ -13,7 +14,8 @@ import me.whereareiam.toolkit.shipshape.api.type.Enforcement
 /**
  * Main code declares no `Object` as a field, a parameter or a result. A value gets its type once, at the
  * boundary, in one pattern `switch`, and goes on typed. A method that overrides another, as `equals(Object)` does,
- * takes what that one declares, and is held where that one is written.
+ * takes what that one declares, and is held where that one is written. A `…Mapper` of an implementation is not read:
+ * it is the boundary where a foreign library's untyped value, such as an NBT library's `Object`, gets its type.
  */
 internal class ObjectTypeRule : ShapeRule {
 	override val id = "object-type"
@@ -22,7 +24,8 @@ internal class ObjectTypeRule : ShapeRule {
 	override val enforcement = Enforcement.FAILS
 
 	override fun check(parsed: ParsedSource, context: RuleContext): List<Breach> {
-		if (!parsed.source.main) return emptyList()
+		val source = parsed.source
+		if (!source.main || source.mapper && context.kindOf(source) == ArchitectureKind.IMPLEMENTATION) return emptyList()
 
 		val fields = parsed.types.flatMap { type ->
 			type.members.filterIsInstance<VariableTree>().filter { isObject(it.type) }
