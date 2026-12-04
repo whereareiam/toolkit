@@ -96,6 +96,20 @@ class TestNameRuleTest {
 		)
 	}
 
+	@Test
+	fun `a test may name a class of another source set of code, but not one of the tests' own`() {
+		val fixture = LayoutFixture.service(directory)
+			.java(COMMON, "main", "com.example.session.DefaultSessionService")
+			.java(COMMON, "generator", "com.example.session.SessionCatalog")
+			.java(COMMON, "test", "com.example.session.SessionCatalogTest", test("SessionCatalogTest"))
+			.java(COMMON, "testFixtures", "com.example.session.SessionFixture")
+			.java(COMMON, "test", "com.example.session.SessionFixtureTest", test("SessionFixtureTest"))
+
+		assertThat(fixture.breaches(rule)).containsExactly(
+			"test-name $COMMON/$TESTS/SessionFixtureTest.java is named after no class of com.example.session in :session-common",
+		)
+	}
+
 	/** A class with one test. */
 	private fun test(type: String): String = "import org.junit.jupiter.api.Test;\n\nclass $type {\n\t@Test\n\tvoid works() {\n\t}\n}\n"
 

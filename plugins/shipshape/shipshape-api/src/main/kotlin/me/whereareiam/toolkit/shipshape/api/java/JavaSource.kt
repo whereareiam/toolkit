@@ -66,6 +66,13 @@ class JavaSource(
 	/** Says whether the file lies in the role folder [folder] of its module, or below it. */
 	fun isBelow(folder: RoleFolder): Boolean = folder.folder in packageName.split('.')
 
+	/** The source sets of the file's module that hold Java, `main`, `test` and any other, by their names. */
+	val sourceSets: List<String>
+		get() = sourceRoot.parentFile.parentFile.listFiles().orEmpty()
+			.filter { it.resolve("java").isDirectory }
+			.map(File::getName)
+			.sorted()
+
 	/** The folder a file of [packageName] has in the source set [name] of the same module. */
 	fun siblingFolder(name: String): File =
 		sourceRoot.parentFile.parentFile.resolve("$name/java/${packageName.replace('.', '/')}")
