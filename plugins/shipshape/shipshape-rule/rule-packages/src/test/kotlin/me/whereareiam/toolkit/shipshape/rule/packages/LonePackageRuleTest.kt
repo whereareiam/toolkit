@@ -46,6 +46,20 @@ class LonePackageRuleTest {
 	}
 
 	@Test
+	fun `a role folder the build names may hold one file`() {
+		val fixture = LayoutFixture.service(directory, roleFolders = setOf("entity"))
+			.java("session-common", "main", "com.example.session.DefaultSessionService")
+			.java("session-common", "main", "com.example.session.SessionStore")
+			.java("session-common", "main", "com.example.session.entity.SessionEntity")
+			.java("session-common", "main", "com.example.session.repository.SessionRepository")
+
+		assertThat(fixture.breaches(rule)).containsExactly(
+			"lone-package session-common/src/main/java/com/example/session/repository is a package made for SessionRepository alone; put " +
+				"the file where it belongs, a package is made for two or more",
+		)
+	}
+
+	@Test
 	fun `a module's own package is the one every package of its main code lies in, also where it holds one file`() {
 		val fixture = LayoutFixture.service(directory)
 			.java("session-api", "main", "com.example.session.model.token.TokenPair")

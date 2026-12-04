@@ -6,7 +6,7 @@ import me.whereareiam.toolkit.shipshape.api.java.JavaSource
 
 /**
  * What a rule may know of the build beside the file it reads: the role of each module, the packages that are the
- * build's own, and the annotations of its wiring methods.
+ * build's own, and the annotations of its wiring methods and its own role folders.
  *
  * A module's role is its architecture kind, as `me.whereareiam.toolkit.architecture` classifies it: the kind its
  * `architecture` block states, else the one it infers from the module's name, plugins and sources. The architecture
@@ -21,6 +21,8 @@ class RuleContext(
 	 * collaborators it creates, whose parameters are collaborators and whose signature the container dictates.
 	 */
 	val wiringAnnotations: Set<String>,
+	/** The names of the build's own role folders, `entity`, which a single file may be put in as well. */
+	val roleFolders: Set<String> = emptySet(),
 ) {
 	private val kinds: Map<String, ArchitectureKind> = kinds.mapKeys { (module, _) -> module.path }
 
