@@ -5,11 +5,15 @@ import org.gradle.jvm.toolchain.JavaLanguageVersion
 
 plugins {
     base
+    id("me.whereareiam.toolkit.versioning")
 }
+
+// VERSION in CI; without it a development build of the next release worked out from git.
+val projectVersion = toolkitVersioning.resolvedVersion().get()
 
 allprojects {
     group = "me.whereareiam.toolkit"
-    version = providers.environmentVariable("VERSION").orElse("dev").get()
+    version = projectVersion
 
     repositories {
         gradlePluginPortal()

@@ -624,15 +624,20 @@ plugins {
 VERSION=1.2.3 ./gradlew publish
 ```
 
-After the project is evaluated, its `version` is the value of `VERSION`, or `dev` when the variable is missing or
-blank. Because it is set after evaluation, read the version lazily (in a task action or a provider) rather than at the
+After the project is evaluated, its `version` is the value of `VERSION`. When the variable is missing or blank, as on
+a developer's machine, it is a development build of the next release in the form devops' `release/version/resolve`
+gives one in CI, worked out from git: `<next release>-dev.<commits since the last release>+<commit>`, such as
+`1.2.1-dev.3+a92e014`. The last release is the highest tag reachable from `HEAD` that `releasePattern` accepts; the
+next one raises its patch, or finishes it when the tag is a pre-release (`v2.0.0-rc.1` gives `2.0.0`). Without a
+release the next one is `0.0.1`, and without git the version is `0.0.1-dev.0+unknown`. Like a CI build, it orders
+above every earlier release and below the release itself; CI may name a higher next release, from the labels of the
+merged pull requests, which git does not know. Because it is set after evaluation, read the version lazily (in a task action or a provider) rather than at the
 top of the build script, or use `toolkitVersioning.resolvedVersion()`.
 
 ### Release or development
 
 `toolkitVersioning.resolvedChannel()` is `release` when the version is a semantic version, optionally prefixed with
-`v` (`1.2.3`, `v1.2.3-rc.1`, `1.2.3+build.5`), and `development` for anything else, such as `dev` or a development
-build `1.2.3-dev.2+e2f8ced`.
+`v` (`1.2.3`, `v1.2.3-rc.1`, `1.2.3+build.5`), and `development` for anything else, such as a development build `1.2.3-dev.2+e2f8ced`.
 A build can use it to choose where to publish:
 
 ```kotlin
@@ -647,7 +652,7 @@ tasks.register("printChannel") {
 | `toolkitVersioning { }` setting | Default | Meaning |
 | --- | --- | --- |
 | `environmentVariableName` | `VERSION` | Environment variable the version is read from |
-| `defaultVersion` | `dev` | Version when the variable is missing or blank |
+| `defaultVersion` | a development build of the next release, from git | Version when the variable is missing or blank |
 | `releasePattern` | semantic version, optional `v` | Regular expression a release version matches |
 | `channelOverride` | none | Channel to report instead of the classified one, lowercased |
 
