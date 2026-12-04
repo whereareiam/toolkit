@@ -9,7 +9,10 @@ class ToolkitVersioningPlugin : Plugin<Project> {
     override fun apply(project: Project) {
         val extension = project.extensions.create("toolkitVersioning", ToolkitVersioningExtension::class.java)
 
-        extension.defaultVersion.convention("dev")
+        extension.defaultVersion.convention(project.providers.of(LocalVersionSource::class.java) {
+            parameters.directory.set(project.rootDir)
+            parameters.releasePattern.set(extension.releasePattern)
+        })
         extension.environmentVariableName.convention("VERSION")
         extension.releasePattern.convention(ToolkitVersioningSupport.DEFAULT_RELEASE_PATTERN)
 

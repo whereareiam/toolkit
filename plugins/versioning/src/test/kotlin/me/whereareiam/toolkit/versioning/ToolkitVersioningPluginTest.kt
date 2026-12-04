@@ -36,25 +36,57 @@ class ToolkitVersioningPluginTest {
     }
 
     @Test
-    fun `falls back to dev when VERSION is absent`() {
-        writeBuild(
-            """
-            plugins {
-                id 'me.whereareiam.toolkit.versioning'
-            }
-
-            tasks.register('printVersioning') {
-                doLast {
-                    println("version=${'$'}{project.version}")
-                    println("channel=${'$'}{toolkitVersioning.resolvedChannel().get()}")
-                }
-            }
-            """.trimIndent()
-        )
+    fun `without VERSION builds the next patch of the last release with the commits since`() {
+        writePrintBuild()
+        git("init", "-q")
+        commit("first")
+        git("tag", "v1.2.0")
+        commit("second")
+        commit("third")
+        commit("fourth")
 
         val result = runner(emptyMap()).withArguments("printVersioning").build()
 
-        assertTrue(result.output.contains("version=dev"))
+        assertTrue(result.output.contains("version=1.2.1-dev.3+${git("rev-parse", "--short=7", "HEAD")}"))
+        assertTrue(result.output.contains("channel=development"))
+    }
+
+    @Test
+    fun `without VERSION ignores development tags and finishes a pre-release`() {
+        writePrintBuild()
+        git("init", "-q")
+        commit("first")
+        git("tag", "v1.0.0")
+        commit("second")
+        git("tag", "v2.0.0-rc.1")
+        git("tag", "2.1.0-dev.4+abcdef1")
+        git("tag", "dev-abcdef1")
+        commit("third")
+
+        val result = runner(emptyMap()).withArguments("printVersioning").build()
+
+        assertTrue(result.output.contains("version=2.0.0-dev.1+${git("rev-parse", "--short=7", "HEAD")}"))
+    }
+
+    @Test
+    fun `without VERSION and without a release counts every commit towards the first release`() {
+        writePrintBuild()
+        git("init", "-q")
+        commit("first")
+        commit("second")
+
+        val result = runner(emptyMap()).withArguments("printVersioning").build()
+
+        assertTrue(result.output.contains("version=0.0.1-dev.2+${git("rev-parse", "--short=7", "HEAD")}"))
+    }
+
+    @Test
+    fun `without VERSION and without git is a development build of the first release`() {
+        writePrintBuild()
+
+        val result = runner(emptyMap()).withArguments("printVersioning").build()
+
+        assertTrue(result.output.contains("version=0.0.1-dev.0+unknown"))
         assertTrue(result.output.contains("channel=development"))
     }
 
@@ -132,16 +164,44 @@ class ToolkitVersioningPluginTest {
         assertTrue(customEnvResult.output.contains("channel=release"))
     }
 
+    // Only PATH of the machine's environment, so git is found and a VERSION the machine sets does not leak in.
     private fun runner(environment: Map<String, String>): GradleRunner =
         GradleRunner.create()
             .withProjectDir(projectDir.toFile())
             .withPluginClasspath()
-            .withEnvironment(environment)
+            .withEnvironment(mapOf("PATH" to System.getenv("PATH")) + environment)
             .forwardOutput()
 
     private fun writeBuild(buildScript: String) {
         Files.writeString(projectDir.resolve("settings.gradle"), "rootProject.name = 'test-project'\n")
         Files.writeString(projectDir.resolve("build.gradle"), buildScript)
     }
-}
 
+    private fun writePrintBuild() = writeBuild(
+        """
+        plugins {
+            id 'me.whereareiam.toolkit.versioning'
+        }
+
+        tasks.register('printVersioning') {
+            doLast {
+                println("version=${'$'}{project.version}")
+                println("channel=${'$'}{toolkitVersioning.resolvedChannel().get()}")
+            }
+        }
+        """.trimIndent()
+    )
+
+    private fun commit(message: String) {
+        Files.writeString(projectDir.resolve("change.txt"), message)
+        git("add", "-A")
+        git("-c", "user.name=Test", "-c", "user.email=test@example.org", "-c", "commit.gpgsign=false", "commit", "-q", "-m", message)
+    }
+
+    private fun git(vararg arguments: String): String {
+        val process = ProcessBuilder(listOf("git", *arguments)).directory(projectDir.toFile()).redirectErrorStream(true).start()
+        val output = process.inputStream.bufferedReader().readText().trim()
+        check(process.waitFor() == 0) { "git ${arguments.joinToString(" ")} failed: $output" }
+        return output
+    }
+}

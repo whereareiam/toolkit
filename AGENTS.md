@@ -42,7 +42,8 @@ Every folder under `libraries/` is one Java library, published as `me.whereareia
   interface, static against instance, and access from the referencing class. It depends on ASM alone.
 
 The root `build.gradle.kts` sets the group `me.whereareiam.toolkit`, the Java 21 toolchain and the publishing
-repository. The version comes from the `VERSION` environment variable and is `dev` without it. `./gradlew publish`
+repository. The version comes from the `VERSION` environment variable; without it, toolkit's own versioning plugin (compiled
+by `buildSrc` from `plugins/versioning`) names a development build of the next release from git. `./gradlew publish`
 publishes to `https://registry.whereareiam.me/maven/packages` (`PUBLISH_*` variables, see the README); there is no
 Gradle Plugin Portal publication.
 
