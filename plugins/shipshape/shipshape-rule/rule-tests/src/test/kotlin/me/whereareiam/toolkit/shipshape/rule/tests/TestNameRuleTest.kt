@@ -1,5 +1,6 @@
 package me.whereareiam.toolkit.shipshape.rule.tests
 
+import me.whereareiam.toolkit.architecture.type.ArchitectureKind
 import me.whereareiam.toolkit.shipshape.verification.LayoutFixture
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Test
@@ -77,6 +78,22 @@ class TestNameRuleTest {
 			.java(COMMON, "test", "com.example.session.AccountIntegrationTest", test("AccountIntegrationTest"))
 
 		assertThat(fixture.breaches(rule)).isEmpty()
+	}
+
+	@Test
+	fun `a suite of tests without main code names its tests after what they check, and keeps the tag of an integration test`() {
+		val fixture = LayoutFixture.service(directory)
+			.module(":session-tests", ArchitectureKind.IMPLEMENTATION)
+			.java("session-tests", "test", "com.example.session.journey.LoginJourneySystemTest", test("LoginJourneySystemTest"))
+			.java("session-tests", "test", "com.example.session.journey.LoginStoreIntegrationTest", test("LoginStoreIntegrationTest"))
+			.java("session-tests", "test", "com.example.session.journey.LoginScenarios", test("LoginScenarios"))
+
+		assertThat(fixture.breaches(rule)).containsExactly(
+			"test-name session-tests/$TESTS/journey/LoginScenarios.java holds tests and is not named <Class>Test or " +
+				"<Class>IntegrationTest",
+			"test-name session-tests/$TESTS/journey/LoginStoreIntegrationTest.java is named <Class>IntegrationTest and does not " +
+				"carry @Tag(\"integration\")",
+		)
 	}
 
 	/** A class with one test. */
