@@ -47,6 +47,16 @@ class ObjectTypeRuleTest {
 		)
 	}
 
+	@Test
+	fun `a mapper of an implementation takes a foreign library's untyped value, and a mapper of an api does not`() {
+		val taking = "public class %s {\n\tstatic String tag(Object value) {\n\t\treturn value.toString();\n\t}\n}\n"
+		val fixture = LayoutFixture.service(directory)
+			.java("session-common", "main", "com.example.session.NbtMapper", taking.format("NbtMapper"))
+			.java("session-api", "main", "com.example.session.ApiMapper", taking.format("ApiMapper"))
+
+		assertThat(fixture.breaches(rule)).singleElement().asString().contains("ApiMapper.java")
+	}
+
 	private companion object {
 		const val SESSIONS = "session-common/src/main/java/com/example/session/Sessions.java"
 
