@@ -3,7 +3,7 @@
 Toolkit is a set of Gradle plugins for modular builds: architecture verification, code standards, versioning, release
 distribution, project discovery, and Maven and Docker publishing, and of libraries that builds and programs use as
 ordinary dependencies. Other whereareiam projects apply them, often
-at a development version such as `0.4.1-dev.e2f8ced`.
+at a development version such as `0.4.1-dev.2+e2f8ced`.
 
 ## Modules
 
@@ -61,7 +61,7 @@ Build each change in its own `feature/...` branch and merge it into `dev` throug
 request gets the metadata check (title and label) and the checks (`./gradlew build`).
 
 - A development build is started by hand on any branch except `release` and `release/*` and publishes
-  `<branch>-<short commit>`, such as `0.4.1-dev.e2f8ced`: to Maven, and as a GitHub pre-release of that name with the
+  the next release with the commits since the last one and its commit, such as `0.4.1-dev.2+e2f8ced` (devops' `release/version/resolve`): to Maven, and as a GitHub pre-release of that name with the
   plugin jars and the changes since the previous pre-release (the release categories of
   `.github/release-drafter.yml` under a development heading; the steps are devops' `release/notes/compose`,
   `release/prerelease/create` and `release/files/attach`, the last one shared with the release). The workflow

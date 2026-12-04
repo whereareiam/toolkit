@@ -8,7 +8,7 @@ on:
         required: true
         type: string
       version:
-        description: Artifact version; defaults to a development build of the next release, such as 3.0.0-dev.a92e014., a leading v is dropped.
+        description: Artifact version; defaults to a development build of the next release, such as 0.4.1-dev.2+e2f8ced; a leading v is dropped.
         required: false
         type: string
         default: ""

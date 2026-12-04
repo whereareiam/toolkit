@@ -95,7 +95,7 @@ class ToolkitVersioningPluginTest {
             """.trimIndent()
         )
 
-        val result = runner(mapOf("VERSION" to "0.4.1-dev.e2f8ced")).withArguments("printVersioning").build()
+        val result = runner(mapOf("VERSION" to "0.4.1-dev.2+e2f8ced")).withArguments("printVersioning").build()
 
         assertTrue(result.output.contains("channel=development"))
     }
