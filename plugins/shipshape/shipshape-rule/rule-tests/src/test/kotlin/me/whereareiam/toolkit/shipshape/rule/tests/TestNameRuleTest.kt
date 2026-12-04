@@ -87,6 +87,7 @@ class TestNameRuleTest {
 			.java("session-tests", "test", "com.example.session.journey.LoginJourneySystemTest", test("LoginJourneySystemTest"))
 			.java("session-tests", "test", "com.example.session.journey.LoginStoreIntegrationTest", test("LoginStoreIntegrationTest"))
 			.java("session-tests", "test", "com.example.session.journey.LoginScenarios", test("LoginScenarios"))
+			.java("session-tests", "scenarios", "com.example.session.journey.LoginScenario")
 
 		assertThat(fixture.breaches(rule)).containsExactly(
 			"test-name session-tests/$TESTS/journey/LoginScenarios.java holds tests and is not named <Class>Test or " +

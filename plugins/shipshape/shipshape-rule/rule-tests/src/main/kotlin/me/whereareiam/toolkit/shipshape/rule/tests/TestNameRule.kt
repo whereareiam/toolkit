@@ -14,9 +14,10 @@ import me.whereareiam.toolkit.shipshape.api.type.Enforcement
  * tests: `main`, or another such as the `generator` a build runs to write data, but not `testFixtures` or a suite
  * of tests such as `dockerTest`.
  *
- * A module without code beside its tests is a suite of tests across modules, such as the live suites of a build, whose tests are
+ * A module without main code is a suite of tests across modules, such as the live suites of a build, whose tests are
  * named after the feature or behaviour they check: there is no class of the module to name them after, so only the
- * ending `Test` and the tag of an integration test are asked there.
+ * ending `Test` and the tag of an integration test are asked there. What such a suite keeps beside its tests, such as
+ * the scenarios its tests run, does not make it a module of its own code.
  */
 internal class TestNameRule : SourceRule {
 	override val id = "test-name"
@@ -26,7 +27,7 @@ internal class TestNameRule : SourceRule {
 
 	override fun check(sources: JavaSources, context: RuleContext): List<Breach> = sources.modules.flatMap { module ->
 		val files = sources.of(module)
-		val suite = files.all { holdsTests(it.sourceSet) }
+		val suite = files.none { it.isOf(JavaSource.MAIN) }
 
 		files.filter { it.isOf(JavaSource.TEST) }.flatMap { misnamed(it, module.label, suite) }
 	}
