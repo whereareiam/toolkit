@@ -324,6 +324,8 @@ shipshape {
     packageRoots.add("com.example")
     // Annotations of wiring methods, whose parameters are collaborators: Spring's @Bean.
     wiringAnnotations.add("Bean")
+    // The build's own role folders, made for a single file as well, as config/, exception/, model/ and type/ are.
+    roleFolders.addAll("entity", "repository")
     // Id namespaces of the build's own convention plugins; an id of one word always is one.
     conventionPlugins.add("com.example.convention")
     // The language level of the sources; the parser reads them at it.
@@ -418,7 +420,7 @@ excuses something. Each table below is one category and its task, `verify<Catego
 | --- | --- | --- |
 | `package-size` | text | A package holds at most seven files directly |
 | `role-folder` | shape | In an API an enum lies below `type/` and a class named `…Options` below `config/`; in every module an exception lies below `exception/` |
-| `lone-package` | text | No package is made for one file, but `config`, `exception`, `model`, `type`, a module's own package (the one all its main packages lie in) and a package that groups others |
+| `lone-package` | text | No package is made for one file, but `config`, `exception`, `model`, `type`, the build's `roleFolders`, a module's own package (the one all its main packages lie in) and a package that groups others |
 | `util-package` | shape | A package named `util` holds classes of static operations only, and no assembly has one |
 
 #### Size: `verifySize`, `shipshape-rule-size`

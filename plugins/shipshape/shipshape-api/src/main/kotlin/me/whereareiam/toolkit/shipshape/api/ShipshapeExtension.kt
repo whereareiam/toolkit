@@ -40,6 +40,13 @@ interface ShipshapeExtension {
 	val wiringAnnotations: SetProperty<String>
 
 	/**
+	 * The names of the build's own role folders, `entity`: folders that carry the same name everywhere in the build
+	 * and say what kind of type lies below them, so they are made for a single file as well (`lone-package`), as
+	 * `config`, `exception`, `model` and `type` always are.
+	 */
+	val roleFolders: SetProperty<String>
+
+	/**
 	 * The id namespaces of the build's own convention plugins, `com.example.convention`: an id that is one of them or
 	 * lies below one is a convention, as an id of one word always is (`plugin-order`).
 	 */
