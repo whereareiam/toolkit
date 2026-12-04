@@ -11,6 +11,10 @@ import me.whereareiam.toolkit.shipshape.api.type.Enforcement
  * A test class is named after a class of the same package in the same module, `<Class>Test` or
  * `<Class>IntegrationTest`, and the second name and the tag `integration` go together. A file of the source set
  * `test` that holds tests is read.
+ *
+ * A module without main code is a suite of tests across modules, such as the live suites of a build, whose tests are
+ * named after the feature or behaviour they check: there is no class of the module to name them after, so only the
+ * ending `Test` and the tag of an integration test are asked there.
  */
 internal class TestNameRule : SourceRule {
 	override val id = "test-name"
@@ -19,15 +23,19 @@ internal class TestNameRule : SourceRule {
 	override val enforcement = Enforcement.FAILS
 
 	override fun check(sources: JavaSources, context: RuleContext): List<Breach> = sources.modules.flatMap { module ->
-		sources.of(module).filter { it.isOf(JavaSource.TEST) }.flatMap { misnamed(it, module.label) }
+		val files = sources.of(module)
+		val suite = files.none { it.isOf(JavaSource.MAIN) }
+
+		files.filter { it.isOf(JavaSource.TEST) }.flatMap { misnamed(it, module.label, suite) }
 	}
 
 	/**
 	 * What the file of a test, [source], breaks by its name and its tag.
 	 *
 	 * @param module how a breach names the module the file lies in
+	 * @param suite whether the module is a suite of tests, without main code, whose tests name no class
 	 */
-	private fun misnamed(source: JavaSource, module: String): List<Breach> {
+	private fun misnamed(source: JavaSource, module: String, suite: Boolean): List<Breach> {
 		val tagged = TAG.containsMatchIn(source.text)
 		val named = source.typeName.endsWith(TEST)
 		if (!named && !tagged && !TEST_METHOD.containsMatchIn(source.code)) return emptyList()
@@ -36,7 +44,7 @@ internal class TestNameRule : SourceRule {
 		val covered = covered(source, named, integration)
 		val name = when {
 			!named -> "holds tests and is not named <Class>$TEST or <Class>$INTEGRATION_TEST"
-			covered.isEmpty() -> "is named after no class of ${source.packageName.ifEmpty { "<none>" }} in $module"
+			covered.isEmpty() && !suite -> "is named after no class of ${source.packageName.ifEmpty { "<none>" }} in $module"
 			else -> null
 		}
 
