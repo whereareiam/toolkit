@@ -399,7 +399,7 @@ excuses something. Each table below is one category and its task, `verify<Catego
 
 | Rule | Reads | What it asks |
 | --- | --- | --- |
-| `enum-word` | shape | Outside `type/` nothing makes an enum's word from `name()`, finds a constant by an upper-cased text or keeps a `…_PREFIX` |
+| `enum-word` | shape | Outside `type/` nothing makes an enum's word from `name()`, finds a constant by an upper-cased text or keeps a `…_PREFIX`; the name of a value of any enum (declared `Enum<…>` or a type variable bounded by it), which knows of no enum to ask, may become its word |
 | `string-choice` | shape | Main code chooses by no text: no `switch` on a string and no `equals("…")`, but in an enum and in a `…Mapper` of an implementation |
 | `object-type` | shape | Main code declares no `Object` field, parameter or result; overrides and a `…Mapper` of an implementation, where a foreign untyped value gets its type, are not read |
 | `string-state` | shape | In an API and an implementation no `String` field or parameter is named a state, kind, type, status, mode, role, level or category; a `…Mapper` of an implementation is not read |
