@@ -90,6 +90,40 @@ class EnumWordRuleTest {
 	}
 
 	@Test
+	fun `code that holds any enum, not knowing which, makes its word from the constant's name`() {
+		val fixture = LayoutFixture.service(directory).java(GRPC, "main", "com.example.session.adapter.grpc.ForeignChoice", """
+			import java.util.Locale;
+
+			public class ForeignChoice<E extends Enum<E>> {
+				String id(Enum<?> value) {
+					return value.name().toLowerCase(Locale.ROOT);
+				}
+
+				String word(E value) {
+					return value.name().replace('_', ' ');
+				}
+
+				<T extends Enum<T>> String first(T value) {
+					return value.name().substring(0, 1);
+				}
+
+				String kind(SessionKind value) {
+					return value.name().toLowerCase(Locale.ROOT);
+				}
+
+				java.util.function.Function<SessionKind, String> words() {
+					return value -> value.name().toLowerCase(Locale.ROOT);
+				}
+			}
+		""".trimIndent())
+
+		assertThat(fixture.breaches(rule)).containsExactly(
+			"enum-word $FOREIGN:19 makes an enum's word from the name of its constant; $ASKED",
+			"enum-word $FOREIGN:23 makes an enum's word from the name of its constant; $ASKED",
+		)
+	}
+
+	@Test
 	fun `a call is named at the line its name is written on, also where its chain began lines above`() {
 		val fixture = LayoutFixture.service(directory).java(GRPC, "main", "com.example.session.adapter.grpc.SessionMessageMapper", """
 			public class SessionMessageMapper {
@@ -116,6 +150,7 @@ class EnumWordRuleTest {
 	private companion object {
 		const val GRPC = "session-adapter/adapter-grpc"
 		const val MAPPER = "$GRPC/src/main/java/com/example/session/adapter/grpc/SessionMessageMapper.java"
+		const val FOREIGN = "$GRPC/src/main/java/com/example/session/adapter/grpc/ForeignChoice.java"
 		const val ASKED = "the enum knows its word, as a field or a method of its own"
 	}
 }
