@@ -59,6 +59,22 @@ class ToolkitShipshapePluginTest {
 	}
 
 	@Test
+	fun `the translations the build names are held to its source language, and a change to a lang file is read anew`() {
+		val named = "$ROOT\nshipshape {\n\ttranslations.addAll(\"en_us\", \"de_de\")\n}\n"
+		val lang = "session-common/src/main/resources/assets/session/lang"
+		val build = ShipshapeBuild.service(directory, named).write("$lang/en_us.json", "{ \"session.open\": \"Open the session\" }")
+
+		assertThat(build.fail("verifyTranslations").output).contains(
+			"The rules of translations were violated:\n - translation-keys $lang/de_de.json is missing: say every word of " +
+				"en_us.json in de_de beside it",
+		)
+
+		build.write("$lang/de_de.json", "{ \"session.open\": \"Sitzung öffnen\" }")
+
+		assertThat(build.build("verifyTranslations").task(":verifyTranslations")?.outcome).isEqualTo(TaskOutcome.SUCCESS)
+	}
+
+	@Test
 	fun `a module's role is the kind the architecture plugin gives it, and the inferred one where the plugin is not applied`() {
 		val build = ShipshapeBuild.service(directory).write("$COMMON/SessionKind.java", KIND)
 
@@ -177,7 +193,8 @@ class ToolkitShipshapePluginTest {
 
 	private companion object {
 		val CATEGORIES = listOf(
-			"buildfile", "documentation", "flow", "format", "imports", "language", "lombok", "models", "packages", "size", "tests", "types",
+			"buildfile", "documentation", "flow", "format", "imports", "language", "lombok", "models", "packages", "size", "tests",
+			"translations", "types",
 		)
 		val TASKS = CATEGORIES.map { ":verify" + it.replaceFirstChar(Char::uppercaseChar) }
 		const val ARCHITECTURE = "me.whereareiam.toolkit.architecture"

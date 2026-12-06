@@ -30,6 +30,7 @@ class LayoutFixture(
 	private val packageRoots: Set<String> = setOf(PACKAGE_ROOT),
 	private val wiringAnnotations: Set<String> = setOf(WIRING),
 	private val roleFolders: Set<String> = emptySet(),
+	private val translations: List<String> = emptyList(),
 ) {
 	private val modules = linkedMapOf(JavaModule(":", "", name) to rootKind)
 	private val excused = ExemptionDeclarations()
@@ -82,7 +83,7 @@ class LayoutFixture(
 	fun repository(): JavaSources = JavaSources(directory.toFile(), modules.keys.toList())
 
 	/** What a rule may know of the build. */
-	fun context(): RuleContext = RuleContext(modules, packageRoots, wiringAnnotations, roleFolders)
+	fun context(): RuleContext = RuleContext(modules, packageRoots, wiringAnnotations, roleFolders, translations)
 
 	/** [found] as a build prints it: excused as the root build file declares, and each breach as a line. */
 	private fun sentences(rule: Rule, found: List<Breach>): List<String> =
@@ -104,11 +105,14 @@ class LayoutFixture(
 		}
 
 		/** `session-service`: an API, its logic, an adapter and an integration, below a root that assembles them. */
-		fun service(directory: Path, roleFolders: Set<String> = emptySet()): LayoutFixture =
-			LayoutFixture(directory, "session-service", roleFolders = roleFolders)
-				.module(":session-api", ArchitectureKind.API)
-				.module(":session-common", ArchitectureKind.IMPLEMENTATION)
-				.module(":session-adapter:adapter-grpc", ArchitectureKind.IMPLEMENTATION)
-				.module(":session-integration:integration-account", ArchitectureKind.IMPLEMENTATION)
+		fun service(
+			directory: Path,
+			roleFolders: Set<String> = emptySet(),
+			translations: List<String> = emptyList(),
+		): LayoutFixture = LayoutFixture(directory, "session-service", roleFolders = roleFolders, translations = translations)
+			.module(":session-api", ArchitectureKind.API)
+			.module(":session-common", ArchitectureKind.IMPLEMENTATION)
+			.module(":session-adapter:adapter-grpc", ArchitectureKind.IMPLEMENTATION)
+			.module(":session-integration:integration-account", ArchitectureKind.IMPLEMENTATION)
 	}
 }
