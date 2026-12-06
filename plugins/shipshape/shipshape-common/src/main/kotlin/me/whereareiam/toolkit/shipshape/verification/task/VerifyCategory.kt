@@ -70,6 +70,10 @@ abstract class VerifyCategory : DefaultTask() {
 	@get:Input
 	abstract val roleFolders: SetProperty<String>
 
+	/** The languages the build's words are said in, the source first. */
+	@get:Input
+	abstract val translations: ListProperty<String>
+
 	/** The id namespaces of the build's own convention plugins, which the rules of build files read. */
 	@get:Input
 	abstract val conventionPlugins: SetProperty<String>
@@ -176,6 +180,6 @@ abstract class VerifyCategory : DefaultTask() {
 		if (roots.isEmpty())
 			throw GradleException("$name needs the packages the build's own types lie in: set shipshape { packageRoots } or the group")
 
-		return RuleContext(modules.get(), roots, wiringAnnotations.get(), roleFolders.get())
+		return RuleContext(modules.get(), roots, wiringAnnotations.get(), roleFolders.get(), translations.get())
 	}
 }

@@ -12,6 +12,7 @@ import me.whereareiam.toolkit.shipshape.rule.models.ModelRules
 import me.whereareiam.toolkit.shipshape.rule.packages.PackageRules
 import me.whereareiam.toolkit.shipshape.rule.size.SizeRules
 import me.whereareiam.toolkit.shipshape.rule.tests.TestRules
+import me.whereareiam.toolkit.shipshape.rule.translations.TranslationRules
 import me.whereareiam.toolkit.shipshape.rule.types.TypeRules
 
 /** The subjects of rules shipshape holds every build to, each of which registers its own rules. */
@@ -29,6 +30,7 @@ internal object BuiltInRules {
 		PackageRules.registerWith(extension)
 		SizeRules.registerWith(extension)
 		TestRules.registerWith(extension)
+		TranslationRules.registerWith(extension)
 		TypeRules.registerWith(extension)
 	}
 }

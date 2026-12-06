@@ -2,6 +2,7 @@ package me.whereareiam.toolkit.shipshape.api
 
 import me.whereareiam.toolkit.shipshape.api.exemption.ExemptionKind
 import org.gradle.api.GradleException
+import org.gradle.api.provider.ListProperty
 import org.gradle.api.provider.Property
 import org.gradle.api.provider.SetProperty
 
@@ -45,6 +46,13 @@ interface ShipshapeExtension {
 	 * `config`, `exception`, `model` and `type` always are.
 	 */
 	val roleFolders: SetProperty<String>
+
+	/**
+	 * The languages the build's words are said in, as the names of their files, `en_us`: the first is the one every word
+	 * is written in first, and each after it a translation that says every one of its words (`translation-keys`).
+	 * Empty by default, and then no translation is held; a build that names one language names no translation either.
+	 */
+	val translations: ListProperty<String>
 
 	/**
 	 * The id namespaces of the build's own convention plugins, `com.example.convention`: an id that is one of them or

@@ -19,6 +19,7 @@ dependencies {
     implementation(project(":plugins:shipshape:shipshape-rule:rule-packages"))
     implementation(project(":plugins:shipshape:shipshape-rule:rule-size"))
     implementation(project(":plugins:shipshape:shipshape-rule:rule-tests"))
+    implementation(project(":plugins:shipshape:shipshape-rule:rule-translations"))
     implementation(project(":plugins:shipshape:shipshape-rule:rule-types"))
 
     testImplementation(gradleTestKit())

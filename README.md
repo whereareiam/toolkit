@@ -275,7 +275,8 @@ contract belongs in `sharedApis` instead, and two families must not depend on ea
 
 A standard is only kept where a build checks it. Shipshape reads a build's Java sources and build scripts and fails
 the build where they break the standard's general rules: the shape of classes and packages, imports, Lombok,
-nullability, types and tests. Other plugins can add checks of their own to the same report.
+nullability, types and tests. Where a build names the languages its words are said in, it holds each translation to
+the source as well. Other plugins can add checks of their own to the same report.
 
 ### Applying it
 
@@ -326,6 +327,8 @@ shipshape {
     wiringAnnotations.add("Bean")
     // The build's own role folders, made for a single file as well, as config/, exception/, model/ and type/ are.
     roleFolders.addAll("entity", "repository")
+    // The languages the build's words are said in: the source first, then each translation that must say all of it.
+    translations.addAll("en_us", "de_de", "ru_ru")
     // Id namespaces of the build's own convention plugins; an id of one word always is one.
     conventionPlugins.add("com.example.convention")
     // The language level of the sources; the parser reads them at it.
@@ -456,6 +459,15 @@ excuses something. Each table below is one category and its task, `verify<Catego
 | --- | --- | --- |
 | `type-javadoc` | text | A top-level type of main code has a Javadoc |
 | `snippet-tag` | text | A Javadoc writes an example in `<pre>{@code …}</pre>`, never `{@snippet …}` |
+
+#### Translations: `verifyTranslations`, `shipshape-rule-translations`
+
+| Rule | Reads | What it asks |
+| --- | --- | --- |
+| `translation-keys` | `lang/*.json` of the resources | Beside each `lang/<source>.json` of a module's resources lies a file of every translation `translations` names, with exactly the source's keys, each taking the same arguments (`%s`, `%2$s`, in any order) |
+
+The category holds only what a build names: without `translations`, or with a source and no translation, it reads
+nothing and passes.
 
 #### Build files: `verifyBuildfile`, `shipshape-rule-buildfile`
 
