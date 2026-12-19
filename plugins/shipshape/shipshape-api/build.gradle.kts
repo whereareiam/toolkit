@@ -5,6 +5,9 @@ plugins {
 
 dependencies {
     api(project(":plugins:architecture"))
+    api(project(":libraries:linkage"))
+    api("org.ow2.asm:asm-tree:9.11.1")
+    api("org.ow2.asm:asm-analysis:9.11.1")
 
     testImplementation("org.assertj:assertj-core:3.27.7")
     testImplementation("org.junit.jupiter:junit-jupiter:6.1.3")

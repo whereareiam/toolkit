@@ -1,6 +1,7 @@
 package me.whereareiam.toolkit.shipshape.verification
 
 import me.whereareiam.toolkit.shipshape.api.BuildRule
+import me.whereareiam.toolkit.shipshape.api.ClassRule
 import me.whereareiam.toolkit.shipshape.api.Rule
 import me.whereareiam.toolkit.shipshape.api.RuleCategory
 import me.whereareiam.toolkit.shipshape.api.ShapeRule
@@ -27,6 +28,9 @@ class RuleRegistry {
 
 	/** Adds a rule that reads the shape of the Java classes. */
 	fun register(rule: ShapeRule) = add(rule)
+
+	/** Adds a rule that reads the compiled Java classes. */
+	fun register(rule: ClassRule) = add(rule)
 
 	/** Adds a rule that reads the Java source as text. */
 	fun register(rule: SourceRule) = add(rule)

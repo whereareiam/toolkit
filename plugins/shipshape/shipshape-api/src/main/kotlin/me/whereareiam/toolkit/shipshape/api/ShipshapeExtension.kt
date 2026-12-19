@@ -75,6 +75,14 @@ interface ShipshapeExtension {
 	fun shape(rule: ShapeRule)
 
 	/**
+	 * Adds a rule that reads the compiled Java classes to the task of its category, which then waits for the source sets
+	 * the rule reads to compile.
+	 *
+	 * @throws GradleException when a rule of the same name is registered already
+	 */
+	fun compiled(rule: ClassRule)
+
+	/**
 	 * Adds a rule that reads the Java source as text to the task of its category.
 	 *
 	 * @throws GradleException when a rule of the same name is registered already
