@@ -3,6 +3,7 @@ package me.whereareiam.toolkit.shipshape.verification
 import me.whereareiam.toolkit.architecture.type.ArchitectureKind
 import me.whereareiam.toolkit.shipshape.api.ShipshapeExtension
 import me.whereareiam.toolkit.shipshape.api.BuildRule
+import me.whereareiam.toolkit.shipshape.api.ClassRule
 import me.whereareiam.toolkit.shipshape.api.Rule
 import me.whereareiam.toolkit.shipshape.api.RuleContext
 import me.whereareiam.toolkit.shipshape.api.ShapeRule
@@ -12,10 +13,16 @@ import me.whereareiam.toolkit.shipshape.api.exemption.DeclaredExemptions
 import me.whereareiam.toolkit.shipshape.api.exemption.ExemptionDeclarations
 import me.whereareiam.toolkit.shipshape.api.exemption.ExemptionKind
 import me.whereareiam.toolkit.shipshape.api.java.JavaModule
+import me.whereareiam.toolkit.shipshape.api.java.JavaSource
 import me.whereareiam.toolkit.shipshape.api.java.JavaSources
 import me.whereareiam.toolkit.shipshape.api.report.Breach
+import me.whereareiam.toolkit.shipshape.verification.task.ClassFileReader
 import me.whereareiam.toolkit.shipshape.verification.task.JdkParser
+import java.io.File
 import java.nio.file.Path
+import javax.tools.DiagnosticCollector
+import javax.tools.JavaFileObject
+import javax.tools.ToolProvider
 import kotlin.io.path.createParentDirectories
 import kotlin.io.path.writeText
 
@@ -79,11 +86,49 @@ class LayoutFixture(
 		return sentences(rule, JdkParser(null).parse(repository().all).flatMap { rule.check(it, context) })
 	}
 
+	/**
+	 * What [rule] finds in the build's classes as the JDK that runs the tests compiles them, each breach as the line a
+	 * build prints. Each module's source sets of [rule] are compiled in the order of the modules, against the `main`
+	 * classes of the modules before it and of its own; a source that does not compile fails the test.
+	 */
+	fun breaches(rule: ClassRule): List<String> {
+		val context = context()
+		val javaHome = File(System.getProperty("java.home"))
+		val compiled = mutableListOf<File>()
+
+		return ClassFileReader(repository()).use { reader ->
+			sentences(rule, modules.keys.flatMap { module ->
+				repository().of(module).map(JavaSource::sourceSet).distinct().filter { it in rule.sourceSets }.sorted().flatMap { set ->
+					val classPath = compiled.toList()
+					val classes = compile(module, set, classPath).also { if (set == JavaSource.MAIN) compiled += it }
+
+					reader.read(module, set, listOf(classes), classPath, javaHome) { rule.check(it, context) }
+				}
+			})
+		}
+	}
+
 	/** The build's sources as a rule reads them; each call reads the folder anew. */
 	fun repository(): JavaSources = JavaSources(directory.toFile(), modules.keys.toList())
 
 	/** What a rule may know of the build. */
 	fun context(): RuleContext = RuleContext(modules, packageRoots, wiringAnnotations, roleFolders, translations)
+
+	/** Compiles the source set [sourceSet] of [module] against [classPath] into a folder of its own, and returns that folder. */
+	private fun compile(module: JavaModule, sourceSet: String, classPath: List<File>): File {
+		val sources = repository().of(module).filter { it.isOf(sourceSet) }.map(JavaSource::file)
+		val classes = directory.resolve(CLASSES).resolve(module.name).resolve(sourceSet).toFile()
+		val compiler = ToolProvider.getSystemJavaCompiler()
+		val diagnostics = DiagnosticCollector<JavaFileObject>()
+
+		val compiledAll = compiler.getStandardFileManager(diagnostics, null, Charsets.UTF_8).use { manager ->
+			val options = listOf("-proc:none", "-d", classes.path, "-classpath", classPath.joinToString(File.pathSeparator))
+			compiler.getTask(null, manager, diagnostics, options, null, manager.getJavaFileObjectsFromFiles(sources)).call()
+		}
+		check(compiledAll) { "The fixture's ${module.label} $sourceSet does not compile: ${diagnostics.diagnostics.joinToString("\n")}" }
+
+		return classes
+	}
 
 	/** [found] as a build prints it: excused as the root build file declares, and each breach as a line. */
 	private fun sentences(rule: Rule, found: List<Breach>): List<String> =
@@ -93,6 +138,9 @@ class LayoutFixture(
 	companion object {
 		/** The package root of the builds the fixtures lay out. */
 		const val PACKAGE_ROOT = "com.example"
+
+		/** The folder below the fixture's own that its classes are compiled to, apart from the sources the rules read. */
+		private const val CLASSES = "compiled"
 
 		/** The annotation of a wiring method in the builds the fixtures lay out. */
 		const val WIRING = "Bean"

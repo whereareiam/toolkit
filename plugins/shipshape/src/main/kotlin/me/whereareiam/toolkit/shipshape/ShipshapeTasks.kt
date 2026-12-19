@@ -3,6 +3,7 @@ package me.whereareiam.toolkit.shipshape
 import me.whereareiam.toolkit.architecture.ArchitectureKinds
 import me.whereareiam.toolkit.architecture.type.ArchitectureKind
 import me.whereareiam.toolkit.shipshape.api.BuildRule
+import me.whereareiam.toolkit.shipshape.api.ClassRule
 import me.whereareiam.toolkit.shipshape.api.Rule
 import me.whereareiam.toolkit.shipshape.api.RuleCategory
 import me.whereareiam.toolkit.shipshape.api.ShapeRule
@@ -11,16 +12,21 @@ import me.whereareiam.toolkit.shipshape.api.buildfile.BuildFile
 import me.whereareiam.toolkit.shipshape.api.java.JavaModule
 import me.whereareiam.toolkit.shipshape.api.java.JavaSources
 import me.whereareiam.toolkit.shipshape.verification.DefaultShipshapeExtension
+import me.whereareiam.toolkit.shipshape.verification.task.CompiledSourceSet
 import me.whereareiam.toolkit.shipshape.verification.task.ParsedSources
 import me.whereareiam.toolkit.shipshape.verification.task.VerifyCategory
 import org.gradle.api.Project
 import org.gradle.api.file.FileCollection
 import org.gradle.api.provider.Provider
+import org.gradle.api.tasks.SourceSet
+import org.gradle.api.tasks.SourceSetContainer
+import org.gradle.api.tasks.compile.JavaCompile
 import org.gradle.language.base.plugins.LifecycleBasePlugin
 
 /**
  * Registers a task on the root project for every category a rule lies in, `verifyImports` for `imports`, as the
- * category appears, and makes each a part of `check`. Every task reads the Java's shape from one parse of the build.
+ * category appears, and makes each a part of `check`. Every task reads the Java's shape from one parse of the build,
+ * and a task whose category has class rules waits for the source sets they read to compile.
  */
 internal class ShipshapeTasks(
 	private val project: Project,
@@ -52,6 +58,7 @@ internal class ShipshapeTasks(
 			buildFile.set(project.buildFile.relativeTo(project.rootDir).invariantSeparatorsPath)
 			javaRelease.set(extension.javaRelease)
 			parser.set(Runtime.version().feature())
+			compiled.set(rules.map(this@ShipshapeTasks::compiled))
 			sources.from(rules.map(this@ShipshapeTasks::sourceFiles))
 			buildFiles.from(rules.map(this@ShipshapeTasks::buildFiles))
 			parsedSources.set(this@ShipshapeTasks.parsedSources)
@@ -67,10 +74,39 @@ internal class ShipshapeTasks(
 
 	/** The Java files, where a rule reads the Java, and the files beside them its source rules name. */
 	private fun sourceFiles(rules: List<Rule>): FileCollection {
-		val readsJava = rules.any { it is ShapeRule || it is SourceRule }
+		val readsJava = rules.any { it is ShapeRule || it is ClassRule || it is SourceRule }
 		val java = if (readsJava) setOf("**/${JavaSources.PATTERN}") else emptySet()
 
 		return read(java + rules.filterIsInstance<SourceRule>().flatMap(SourceRule::reads))
+	}
+
+	/**
+	 * The source sets the class rules of [rules] read, of every module Gradle's Java plugin compiles, each with the folder
+	 * its Java classes are written to, which makes the task wait for its compilation.
+	 */
+	private fun compiled(rules: List<Rule>): List<CompiledSourceSet> {
+		val read = rules.filterIsInstance<ClassRule>().flatMap(ClassRule::sourceSets).toSet()
+		if (read.isEmpty()) return emptyList()
+
+		return project.allprojects.sortedBy(Project::getPath).flatMap { module ->
+			val sourceSets = module.extensions.findByType(SourceSetContainer::class.java) ?: return@flatMap emptyList()
+
+			sourceSets.filter { it.name in read }.sortedBy(SourceSet::getName).map { compiled(module, it) }
+		}
+	}
+
+	/** [sourceSet] of [module] as its compiler writes it. */
+	private fun compiled(module: Project, sourceSet: SourceSet): CompiledSourceSet {
+		val compiler = module.tasks.named(sourceSet.compileJavaTaskName, JavaCompile::class.java).flatMap(JavaCompile::getJavaCompiler)
+
+		return project.objects.newInstance(CompiledSourceSet::class.java).apply {
+			this.module.set(module.path)
+			this.sourceSet.set(sourceSet.name)
+			classes.from(sourceSet.java.classesDirectory)
+			classPath.from(sourceSet.compileClasspath)
+			javaHome.set(compiler.map { it.metadata.installationPath })
+			javaVersion.set(compiler.map { it.metadata.languageVersion.asInt() })
+		}
 	}
 
 	/** Every build file of the build of the scripts its build rules read. */

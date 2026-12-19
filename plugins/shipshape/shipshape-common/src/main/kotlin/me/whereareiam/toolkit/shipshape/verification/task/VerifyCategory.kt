@@ -2,6 +2,7 @@ package me.whereareiam.toolkit.shipshape.verification.task
 
 import me.whereareiam.toolkit.architecture.type.ArchitectureKind
 import me.whereareiam.toolkit.shipshape.api.BuildRule
+import me.whereareiam.toolkit.shipshape.api.ClassRule
 import me.whereareiam.toolkit.shipshape.api.Rule
 import me.whereareiam.toolkit.shipshape.api.RuleCategory
 import me.whereareiam.toolkit.shipshape.api.RuleContext
@@ -27,6 +28,7 @@ import org.gradle.api.tasks.IgnoreEmptyDirectories
 import org.gradle.api.tasks.Input
 import org.gradle.api.tasks.InputFiles
 import org.gradle.api.tasks.Internal
+import org.gradle.api.tasks.Nested
 import org.gradle.api.tasks.Optional
 import org.gradle.api.tasks.OutputFile
 import org.gradle.api.tasks.PathSensitive
@@ -35,8 +37,8 @@ import org.gradle.api.tasks.TaskAction
 import org.gradle.work.DisableCachingByDefault
 
 /**
- * Holds the build to the rules of one category: each rule reads what it reads, the Java's shape, its text or the build
- * files, and the breaches are held against what the root build file excuses of the kinds the rules read. The rest
+ * Holds the build to the rules of one category: each rule reads what it reads, the Java's shape, its compiled classes,
+ * its text or the build files, and the breaches are held against what the root build file excuses of the kinds the rules read. The rest
  * fails the build or warns, as each rule's enforcement says, and the task writes its report.
  */
 @DisableCachingByDefault(because = "Reading the sources is as fast as fetching a result")
@@ -106,6 +108,10 @@ abstract class VerifyCategory : DefaultTask() {
 	@get:PathSensitive(PathSensitivity.RELATIVE)
 	abstract val buildFiles: ConfigurableFileCollection
 
+	/** The source sets of the build's modules as the compiler wrote them, those the class rules read. */
+	@get:Nested
+	abstract val compiled: ListProperty<CompiledSourceSet>
+
 	/** The Java sources as the parser read them, once per build. */
 	@get:Internal
 	abstract val parsedSources: Property<ParsedSources>
@@ -128,6 +134,7 @@ abstract class VerifyCategory : DefaultTask() {
 		val context = context()
 		val rules = rules.get()
 		val found = shape(rules.filterIsInstance<ShapeRule>(), context) +
+			classes(rules.filterIsInstance<ClassRule>(), context) +
 			source(rules.filterIsInstance<SourceRule>(), context) +
 			build(rules.filterIsInstance<BuildRule>(), context)
 		val kinds = rules.flatMap(Rule::exemptions).toSet()
@@ -154,6 +161,24 @@ abstract class VerifyCategory : DefaultTask() {
 		}
 
 		return parsing.of(javaSources()).flatMap { file -> rules.flatMap { rule -> rule.check(file, context).map { rule to it } } }
+	}
+
+	private fun classes(rules: List<ClassRule>, context: RuleContext): List<Pair<Rule, Breach>> {
+		if (rules.isEmpty()) return emptyList()
+
+		val modules = modules.get().keys.associateBy(JavaModule::path)
+
+		return ClassFileReader(javaSources()).use { reader ->
+			compiled.get().flatMap { set ->
+				val sourceSet = set.sourceSet.get()
+				val reading = rules.filter { sourceSet in it.sourceSets }
+				val module = modules.getValue(set.module.get())
+
+				reader.read(module, sourceSet, set.classes.files, set.classPath.files, set.javaHome.get().asFile) { compiled ->
+					reading.flatMap { rule -> rule.check(compiled, context).map { rule to it } }
+				}
+			}
+		}
 	}
 
 	private fun source(rules: List<SourceRule>, context: RuleContext): List<Pair<Rule, Breach>> {

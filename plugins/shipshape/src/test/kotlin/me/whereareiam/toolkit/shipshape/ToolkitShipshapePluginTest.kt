@@ -138,6 +138,30 @@ class ToolkitShipshapePluginTest {
 	}
 
 	@Test
+	fun `a class rule reads the classes the compiler wrote, which its category's task waits for, and knows which type a call is made on`() {
+		val build = ShipshapeBuild.service(directory)
+			.write("session-api/build.gradle.kts", "plugins {\n\t`java-library`\n}\n")
+			.write("$API/type/SessionKind.java", "package com.example.session.type;\n\npublic enum SessionKind {\n\tWEB\n}\n")
+			.write("$API/PlayerHit.java", "package com.example.session;\n\npublic record PlayerHit(String name) {\n}\n")
+			.write("$API/SessionWords.java", WORDS)
+
+		val first = build.fail("verifyTypes", "--configuration-cache")
+
+		assertThat(first.task(":session-api:compileJava")?.outcome).isEqualTo(TaskOutcome.SUCCESS)
+		assertThat(first.output).contains(
+			"The rules of types were violated:\n - enum-name-word $API/SessionWords.java:9 makes an enum's word from the name of " +
+				"its constant; the enum knows its word, as a field or a method of its own",
+		)
+		assertThat(build.read("build/verify-types/report.txt")).contains("enum-name-word 1: 1 place")
+
+		build.write("$API/SessionWords.java", WORDS.replace("kind.name().toLowerCase(Locale.ROOT)", "kind.toString()"))
+
+		val reused = build.build("verifyTypes", "--configuration-cache")
+		assertThat(reused.output).contains("Reusing configuration cache.")
+		assertThat(reused.task(":verifyTypes")?.outcome).isEqualTo(TaskOutcome.SUCCESS)
+	}
+
+	@Test
 	fun `a build that names no package root of its own is told to`() {
 		val build = ShipshapeBuild.service(directory, "plugins {\n\tid(\"me.whereareiam.toolkit.shipshape\")\n}\n")
 
@@ -201,6 +225,24 @@ class ToolkitShipshapePluginTest {
 		const val KIND = "package com.example.session;\n\n/**\n * Where a session is held.\n */\npublic enum SessionKind {\n\tWEB\n}\n"
 
 		val REPORTS = CATEGORIES.map { "build/verify-$it/report.txt" }
+
+		val WORDS = """
+			package com.example.session;
+
+			import com.example.session.type.SessionKind;
+			import java.util.List;
+			import java.util.Locale;
+
+			public class SessionWords {
+				public String word(SessionKind kind) {
+					return kind.name().toLowerCase(Locale.ROOT);
+				}
+
+				public List<PlayerHit> found(List<PlayerHit> hits, String held) {
+					return hits.stream().filter(hit -> hit.name().toLowerCase(Locale.ROOT).contains(held)).toList();
+				}
+			}
+		""".trimIndent() + "\n"
 
 		val SESSIONS = """
 			package com.example.session;

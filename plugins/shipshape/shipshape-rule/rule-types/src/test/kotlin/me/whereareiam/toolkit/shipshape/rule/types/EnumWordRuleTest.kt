@@ -35,7 +35,7 @@ class EnumWordRuleTest {
 
 				public class GrpcSessionService {
 					private static final String KEY_PREFIX = "rsa-";
-					private static final String NOTE = "kind.name().toLowerCase() and valueOf(word.toUpperCase())";
+					private static final String NOTE = "valueOf(word.toUpperCase())";
 
 					String word(com.example.session.type.SessionKind kind) {
 						return kind.word();
@@ -49,10 +49,6 @@ class EnumWordRuleTest {
 					String loud(String text) {
 						return String.valueOf(text.toUpperCase(Locale.ROOT));
 					}
-
-					String name() {
-						return name().toLowerCase(Locale.ROOT);
-					}
 				}
 			""".trimIndent())
 
@@ -60,7 +56,7 @@ class EnumWordRuleTest {
 	}
 
 	@Test
-	fun `main code outside of type does not make or read an enum's word by its name`() {
+	fun `main code outside of type does not find an enum's constant by an upper-cased text or keep the beginning of its names`() {
 		val fixture = LayoutFixture.service(directory).java(GRPC, "main", "com.example.session.adapter.grpc.SessionMessageMapper", """
 			import java.util.Locale;
 
@@ -83,43 +79,8 @@ class EnumWordRuleTest {
 
 		assertThat(fixture.breaches(rule)).containsExactly(
 			"enum-word $MAPPER:6 keeps the beginning of an enum's names as a constant; $ASKED",
-			"enum-word $MAPPER:9 makes an enum's word from the name of its constant; $ASKED",
 			"enum-word $MAPPER:13 finds an enum's constant by an upper-cased text; $ASKED",
 			"enum-word $MAPPER:17 finds an enum's constant by an upper-cased text; $ASKED",
-		)
-	}
-
-	@Test
-	fun `code that holds any enum, not knowing which, makes its word from the constant's name`() {
-		val fixture = LayoutFixture.service(directory).java(GRPC, "main", "com.example.session.adapter.grpc.ForeignChoice", """
-			import java.util.Locale;
-
-			public class ForeignChoice<E extends Enum<E>> {
-				String id(Enum<?> value) {
-					return value.name().toLowerCase(Locale.ROOT);
-				}
-
-				String word(E value) {
-					return value.name().replace('_', ' ');
-				}
-
-				<T extends Enum<T>> String first(T value) {
-					return value.name().substring(0, 1);
-				}
-
-				String kind(SessionKind value) {
-					return value.name().toLowerCase(Locale.ROOT);
-				}
-
-				java.util.function.Function<SessionKind, String> words() {
-					return value -> value.name().toLowerCase(Locale.ROOT);
-				}
-			}
-		""".trimIndent())
-
-		assertThat(fixture.breaches(rule)).containsExactly(
-			"enum-word $FOREIGN:19 makes an enum's word from the name of its constant; $ASKED",
-			"enum-word $FOREIGN:23 makes an enum's word from the name of its constant; $ASKED",
 		)
 	}
 
@@ -127,12 +88,6 @@ class EnumWordRuleTest {
 	fun `a call is named at the line its name is written on, also where its chain began lines above`() {
 		val fixture = LayoutFixture.service(directory).java(GRPC, "main", "com.example.session.adapter.grpc.SessionMessageMapper", """
 			public class SessionMessageMapper {
-				String word(SessionKind kind) {
-					return kind
-						.name()
-						.substring(1);
-				}
-
 				SessionKind kind(String word) {
 					return SessionKind
 						.valueOf(
@@ -142,15 +97,13 @@ class EnumWordRuleTest {
 		""".trimIndent())
 
 		assertThat(fixture.breaches(rule)).containsExactly(
-			"enum-word $MAPPER:6 makes an enum's word from the name of its constant; $ASKED",
-			"enum-word $MAPPER:12 finds an enum's constant by an upper-cased text; $ASKED",
+			"enum-word $MAPPER:6 finds an enum's constant by an upper-cased text; $ASKED",
 		)
 	}
 
 	private companion object {
 		const val GRPC = "session-adapter/adapter-grpc"
 		const val MAPPER = "$GRPC/src/main/java/com/example/session/adapter/grpc/SessionMessageMapper.java"
-		const val FOREIGN = "$GRPC/src/main/java/com/example/session/adapter/grpc/ForeignChoice.java"
 		const val ASKED = "the enum knows its word, as a field or a method of its own"
 	}
 }

@@ -1,6 +1,7 @@
 package me.whereareiam.toolkit.shipshape.verification
 
 import me.whereareiam.toolkit.shipshape.api.BuildRule
+import me.whereareiam.toolkit.shipshape.api.ClassRule
 import me.whereareiam.toolkit.shipshape.api.RuleCategory
 import me.whereareiam.toolkit.shipshape.api.ShapeRule
 import me.whereareiam.toolkit.shipshape.api.ShipshapeExtension
@@ -16,6 +17,8 @@ abstract class DefaultShipshapeExtension : ShipshapeExtension {
 	val registry = RuleRegistry()
 
 	override fun shape(rule: ShapeRule) = registry.register(rule)
+
+	override fun compiled(rule: ClassRule) = registry.register(rule)
 
 	override fun source(rule: SourceRule) = registry.register(rule)
 

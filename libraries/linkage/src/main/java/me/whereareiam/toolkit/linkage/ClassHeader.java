@@ -20,9 +20,10 @@ import java.util.Map;
 /**
  * The linkable shape of one class: its name and access flags, its supertypes, and the fields and methods it declares
  * with their access flags. Fields are keyed by {@code name:descriptor}, methods by {@code name(parameters)return}.
+ * {@link ClassPath#header(String)} gives the header of a class of a class path or of its JDK.
  */
 @RequiredArgsConstructor(access = AccessLevel.PRIVATE)
-final class ClassHeader {
+public final class ClassHeader {
 	private final String name;
 	private final int access;
 	private final @Nullable String superclass;
@@ -66,7 +67,7 @@ final class ClassHeader {
 	 *
 	 * @return such as {@code a/b/C}
 	 */
-	@NotNull String name() {
+	public @NotNull String name() {
 		return name;
 	}
 
@@ -75,7 +76,7 @@ final class ClassHeader {
 	 *
 	 * @return its flags as the class file holds them
 	 */
-	int access() {
+	public int access() {
 		return access;
 	}
 
@@ -84,8 +85,17 @@ final class ClassHeader {
 	 *
 	 * @return whether its access flags carry {@code ACC_INTERFACE}
 	 */
-	boolean isInterface() {
+	public boolean isInterface() {
 		return (access & Opcodes.ACC_INTERFACE) != 0;
+	}
+
+	/**
+	 * Returns whether the class is an enum, or the class of an enum constant's body.
+	 *
+	 * @return whether its access flags carry {@code ACC_ENUM}
+	 */
+	public boolean isEnum() {
+		return (access & Opcodes.ACC_ENUM) != 0;
 	}
 
 	/**
@@ -93,7 +103,7 @@ final class ClassHeader {
 	 *
 	 * @return its internal name, or {@code null} for {@code java/lang/Object}
 	 */
-	@Nullable String superclass() {
+	public @Nullable String superclass() {
 		return superclass;
 	}
 
@@ -102,7 +112,7 @@ final class ClassHeader {
 	 *
 	 * @return internal names
 	 */
-	@NotNull List<String> supertypes() {
+	public @NotNull List<String> supertypes() {
 		return supertypes;
 	}
 

@@ -9,9 +9,13 @@ object TypeRules {
 	@JvmField
 	val CATEGORY = RuleCategory("types", "Verifies that values have types: no Object, no choice by text and no state as text.")
 
+	/** What the rules of an enum's word ask instead. */
+	internal const val ENUM_KNOWS_ITS_WORD = "the enum knows its word, as a field or a method of its own"
+
 	/** Registers the rules with [shipshape]. */
 	fun registerWith(shipshape: ShipshapeExtension) {
 		shipshape.shape(EnumWordRule())
+		shipshape.compiled(EnumNameWordRule())
 		shipshape.shape(ObjectTypeRule())
 		shipshape.shape(StringChoiceRule())
 		shipshape.shape(StringStateRule())

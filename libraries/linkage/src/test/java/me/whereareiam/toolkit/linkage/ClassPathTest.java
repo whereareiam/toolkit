@@ -53,6 +53,28 @@ class ClassPathTest {
 	}
 
 	@Test
+	void givesTheHeaderOfAClassOfItsRootsElseOfTheJdk() throws IOException {
+		try (ClassPath release = fixture.classPath(fixture.firstRelease())) {
+			assertThat(release.header("lib/Api")).satisfies(api -> {
+				assertThat(api.superclass()).isEqualTo("lib/Base");
+				assertThat(api.isEnum()).isFalse();
+			});
+			assertThat(release.header("java/util/concurrent/TimeUnit")).satisfies(unit -> assertThat(unit.isEnum()).isTrue());
+			assertThat(release.header("lib/Missing")).isNull();
+		}
+	}
+
+	@Test
+	void opensTheClassFileOfAClassOfItsRootsAndNoneOfTheJdk() throws IOException {
+		try (ClassPath release = fixture.classPath(fixture.firstRelease())) {
+			assertThat(release.reader("lib/Api").getClassName()).isEqualTo("lib/Api");
+			assertThatThrownBy(() -> release.reader("java/lang/String"))
+					.isInstanceOf(IllegalArgumentException.class)
+					.hasMessage("No root of the class path holds java/lang/String");
+		}
+	}
+
+	@Test
 	void namesAClassFileNewerThanTheLinkageCheckReads() throws IOException {
 		Path classes = directory.resolve("future");
 		byte[] api = Files.readAllBytes(fixture.firstRelease().resolve("lib/Api.class"));

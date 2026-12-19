@@ -4,6 +4,7 @@ import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
+import org.objectweb.asm.ClassReader;
 
 import java.io.File;
 import java.io.IOException;
@@ -94,19 +95,35 @@ public final class ClassPath implements AutoCloseable {
 		return Collections.unmodifiableSet(roots.files().keySet());
 	}
 
+	/**
+	 * Opens a class file of the class path itself, without the JDK, for ASM, to read more of it than its header.
+	 *
+	 * @param className internal name of the class
+	 * @return a reader of its class file
+	 * @throws IllegalArgumentException when no root holds the class, or its class file cannot be read
+	 * @throws UncheckedIOException when its class file cannot be read from its root
+	 */
+	public @NotNull ClassReader reader(@NotNull String className) {
+		ClassRoots.ClassFile file = roots.files().get(className);
+		if (file == null) throw new IllegalArgumentException("No root of the class path holds " + className);
+
+		return file.reader();
+	}
+
 	@Override
 	public void close() throws IOException {
 		roots.close();
 	}
 
 	/**
-	 * Returns the header of a class of the class path, else of the JDK.
+	 * Returns the header of a class of the class path, else of the JDK: its access flags, its supertypes and the
+	 * members it declares. Each class is read once.
 	 *
 	 * @param className internal name of the class
 	 * @return its header, or {@code null} when neither holds it
 	 * @throws IllegalArgumentException when its class file cannot be read
 	 */
-	@Nullable ClassHeader header(@NotNull String className) {
+	public @Nullable ClassHeader header(@NotNull String className) {
 		ClassRoots.ClassFile file = roots.files().get(className);
 		if (file == null) return jdk.header(className);
 

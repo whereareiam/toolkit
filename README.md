@@ -288,6 +288,7 @@ is a task of its own, part of `check`: `verifyImports` runs the rules of `import
 | A rule reads | As |
 | --- | --- |
 | The shape of the Java classes (`ShapeRule`) | Parsed by the JDK that runs Gradle, once per build however many tasks read it; nothing is compiled |
+| The compiled Java classes (`ClassRule`) | The class files the Java compiler wrote for the source sets the rule reads (`main` unless it says otherwise), with what they were compiled against; the task waits for them to compile |
 | The Java sources as text (`SourceRule`) | The files below each module's `src/*/java` |
 | The build files (`BuildRule`) | Every `build.gradle.kts`, of the root, the modules and included builds, as text, and every `settings.gradle.kts` where the rule names it in its `scripts` |
 
@@ -402,7 +403,8 @@ excuses something. Each table below is one category and its task, `verify<Catego
 
 | Rule | Reads | What it asks |
 | --- | --- | --- |
-| `enum-word` | shape | Outside `type/` nothing makes an enum's word from `name()`, finds a constant by an upper-cased text or keeps a `…_PREFIX`; the name of a value of any enum (declared `Enum<…>` or a type variable bounded by it), which knows of no enum to ask, may become its word |
+| `enum-word` | shape | Outside `type/` nothing finds an enum's constant by an upper-cased text or keeps a `…_PREFIX` of its names |
+| `enum-name-word` | classes | Outside `type/` no text that an enum's `name()` returns is lower-cased, cut or replaced in. The compiled class names the type each call is made on, so the `name()` of a record or a Lombok value is none, however its receiver is written; the name of a value of any enum (`Enum<…>` or a type variable bounded by it), which knows of no enum to ask, may become its word, as an enum may make its own |
 | `string-choice` | shape | Main code chooses by no text: no `switch` on a string and no `equals("…")`, but in an enum and in a `…Mapper` of an implementation |
 | `object-type` | shape | Main code declares no `Object` field, parameter or result; overrides and a `…Mapper` of an implementation, where a foreign untyped value gets its type, are not read |
 | `string-state` | shape | In an API and an implementation no `String` field or parameter is named a state, kind, type, status, mode, role, level or category; a `…Mapper` of an implementation is not read |
@@ -530,8 +532,8 @@ the rest.
 ### Registering rules
 
 Another plugin adds its own rules and exemption kinds through the `shipshape` block (`ShipshapeExtension`). Rules
-implement `ShapeRule` (reads one `ParsedSource`), `SourceRule` (reads all `JavaSources`) or `BuildRule` (reads one
-`BuildFile`), all in `me.whereareiam.toolkit.shipshape.api`, each with an `id`, a `RuleCategory`, an `Enforcement`
+implement `ShapeRule` (reads one `ParsedSource`), `ClassRule` (reads one `CompiledClass`), `SourceRule` (reads all
+`JavaSources`) or `BuildRule` (reads one `BuildFile`), all in `me.whereareiam.toolkit.shipshape.api`, each with an `id`, a `RuleCategory`, an `Enforcement`
 (`FAILS` or `WARNS`) and the `ExemptionKind`s it reads. A rule joins a built-in category through its subject's
 object, `ImportRules.CATEGORY` of `shipshape-rule-imports`, and then runs in `verifyImports`; or it names a category
 of its own, which gets a task of its own. `RuleContext` tells a rule each module's role, the package roots and the
@@ -592,7 +594,11 @@ A rule's id is written in lower case with hyphens between its words; it is not c
 be a set of rules. A second rule of an id shipshape already has is refused, as is a second category of one id that
 says something else, a second kind of one method, a declaration of a kind nobody registered, a kind no rule reads,
 and a kind the rules of two categories read. A `SourceRule` that reads a file beside the Java sources names it in
-`reads`, so its category's task runs again when it changes. Tasks keep their rules in the configuration cache, so a rule
+`reads`, so its category's task runs again when it changes. A `ClassRule`, registered with `compiled(rule)`, reads a
+class as the compiler wrote it, with ASM (`CompiledClass.node`), after Lombok and other annotation processors ran:
+each call names the type it is made on, and `CompiledClass.classPath` tells what another type is. It names the source
+sets it reads in `sourceSets`, and its category's task waits for them to compile; a module Gradle's Java plugin does
+not compile has no classes to read. Tasks keep their rules in the configuration cache, so a rule
 holds plain values and no `Project`.
 
 A plugin whose own block hands declarations on passes the block's name, so a declaration that excuses nothing is
@@ -960,7 +966,9 @@ method lib.Api count()I is not static, linked as static, referenced by demo.Adap
 missing method lib.Api removed()V, referenced by demo.Adapter, demo.Other
 ```
 
-`JdkClasses.open(javaHome)` reads the JDK a class path runs on, such as the one of a project's toolchain; a program
+`ClassPath.header(name)` tells what a class of the class path or of its JDK is: its access flags, whether it is an
+interface or an enum, and its supertypes; `ClassPath.reader(name)` opens a class file of the class path for ASM, to
+read more of it. `JdkClasses.open(javaHome)` reads the JDK a class path runs on, such as the one of a project's toolchain; a program
 checking itself uses `ClassPath.running()`, its own `java.class.path` on its own JDK. `Linkage.references()` lists
 every reference with the class that holds it, for a build that asks which classes a class uses.
 
