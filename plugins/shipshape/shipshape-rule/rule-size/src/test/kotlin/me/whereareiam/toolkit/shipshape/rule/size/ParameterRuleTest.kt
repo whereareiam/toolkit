@@ -73,6 +73,36 @@ class ParameterRuleTest {
 	}
 
 	@Test
+	fun `a private constructor that carries Lombok's builder takes the builder's fields, and only that one`() {
+		val fixture = LayoutFixture.service(directory).java("session-common", "main", "com.example.session.model.Session", """
+			import lombok.Builder;
+			import lombok.Value;
+
+			@Value
+			public class Session {
+				@Builder(toBuilder = true)
+				private Session(int a, int b, int c, int d, int e, int f) {
+				}
+
+				@Builder
+				Session(long a, long b, long c, long d, long e, long f) {
+				}
+
+				@example.Builder
+				private Session(short a, short b, short c, short d, short e, short f) {
+				}
+			}
+		""".trimIndent())
+
+		assertThat(fixture.breaches(rule)).containsExactly(
+			"parameters session-common/src/main/java/com/example/session/model/Session.java:12 declares the constructor of Session with " +
+				"6 parameters; a method takes at most 5, more are one model",
+			"parameters session-common/src/main/java/com/example/session/model/Session.java:16 declares the constructor of Session with " +
+				"6 parameters; a method takes at most 5, more are one model",
+		)
+	}
+
+	@Test
 	fun `a method or a constructor of more than five parameters is refused`() {
 		val fixture = LayoutFixture.service(directory).java("session-common", "main", "com.example.session.Sessions", """
 			public class Sessions {
