@@ -23,6 +23,15 @@ class CollaboratorRuleTest {
 	}
 
 	@Test
+	fun `a value by its own shape holds as many fields as it is made of, wherever the build keeps it`() {
+		val packet = "@Value\npublic class ClientboundLogin {\n" + (1..12).joinToString("") { "\tObject part$it;\n" } + "}\n"
+		val fixture = LayoutFixture.service(directory)
+			.java("protocol-api", "main", "com.example.protocol.packet.connection.ClientboundLogin", packet)
+
+		assertThat(fixture.breaches(rule)).isEmpty()
+	}
+
+	@Test
 	fun `a class of more than eight collaborators is refused, however they are handed in, and so is a wiring method of more`() {
 		val beans = "public class SessionConfiguration {\n\t@Bean\n\tObject sessions(${(1..9).joinToString { "Object a$it" }}) {\n" +
 			"\t\treturn null;\n\t}\n}\n"
