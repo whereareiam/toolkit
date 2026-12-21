@@ -11,7 +11,8 @@ import me.whereareiam.toolkit.shipshape.api.type.Enforcement
 import me.whereareiam.toolkit.shipshape.api.type.RoleFolder
 
 /**
- * A class of main code outside `model/` and `config/` holds at most eight collaborators: the fields of its
+ * A class of main code outside `model/` and `config/`, and not a value by its own shape, carrying Lombok's `@Value`
+ * wherever a build keeps it (protocol packets in `packet/`), holds at most eight collaborators: the fields of its
  * instances, however they are set (a constructor, `@RequiredArgsConstructor`, a builder), or the parameters of a
  * constructor written by hand where it takes more. A wiring method, one that carries an annotation the build names in
  * `shipshape { wiringAnnotations }` (Spring's `Bean`), takes at most eight. A class with more holds more than one job,
@@ -27,11 +28,13 @@ internal class CollaboratorRule : ShapeRule {
 		val source = parsed.source
 		if (!source.main || HELD_APART.any(source::isBelow)) return emptyList()
 
-		val classes = parsed.types.filter { it.kind == Tree.Kind.CLASS && it.simpleName.isNotEmpty() }.mapNotNull { type ->
-			val held = maxOf(ParsedSource.instanceFields(type).size, constructors(type).maxOfOrNull { it.parameters.size } ?: 0)
+		val classes = parsed.types.filter { it.kind == Tree.Kind.CLASS && it.simpleName.isNotEmpty() }
+			.filterNot { ParsedSource.annotated(it.modifiers, VALUES_BY_SHAPE) }
+			.mapNotNull { type ->
+				val held = maxOf(ParsedSource.instanceFields(type).size, constructors(type).maxOfOrNull { it.parameters.size } ?: 0)
 
-			breach(parsed, type, "${type.simpleName} holds $held collaborators").takeIf { held > LIMIT }
-		}
+				breach(parsed, type, "${type.simpleName} holds $held collaborators").takeIf { held > LIMIT }
+			}
 		val wiring = parsed.methods.filter { (_, method) -> ParsedSource.annotated(method.modifiers, context.wiringAnnotations) }
 			.mapNotNull { (type, method) ->
 				breach(parsed, method, "the wiring method ${method.name} of ${type.simpleName} takes ${method.parameters.size}")
@@ -55,5 +58,8 @@ internal class CollaboratorRule : ShapeRule {
 
 		/** The folders of values, whose fields are what they are and no collaborators. */
 		val HELD_APART = listOf(RoleFolder.MODEL, RoleFolder.CONFIG)
+
+		/** Lombok's annotation of a class that is an immutable value: its fields are what it is made of. */
+		val VALUES_BY_SHAPE = setOf("Value")
 	}
 }
