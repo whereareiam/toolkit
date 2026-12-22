@@ -11,6 +11,9 @@ import me.whereareiam.toolkit.shipshape.api.type.Enforcement
  * No package is a long flat list, in main code and in tests. Once more than seven files lie
  * directly in a package it is grouped below by what the files are about (`model/network`), not by another
  * role word. That holds for every package, the root of an api with its contracts among them.
+ *
+ * A sealed type and the types of the package it permits count as one: Java keeps such a family in one package outside a
+ * named module, so nothing could be grouped below it.
  */
 internal class PackageSizeRule : SourceRule {
 	override val id = "package-size"
@@ -19,16 +22,33 @@ internal class PackageSizeRule : SourceRule {
 	override val enforcement = Enforcement.FAILS
 
 	override fun check(sources: JavaSources, context: RuleContext): List<Breach> = sources.all.groupBy(JavaSource::folder)
-		.filterValues { it.size > LIMIT }
-		.map { (folder, files) ->
+		.mapValues { (_, files) -> files.size - joined(files) }
+		.filterValues { it > LIMIT }
+		.map { (folder, held) ->
 			Breach(
 				folder, null,
-				"holds ${files.size} files directly; a package holds at most $LIMIT, the rest grouped below it by what they are about",
+				"holds $held files directly; a package holds at most $LIMIT, the rest grouped below it by what they are about",
 			)
 		}
+
+	/** How many of [files], those of one package, are no file of their own because a sealed type of the package permits them. */
+	private fun joined(files: List<JavaSource>): Int {
+		val names = files.map(JavaSource::typeName).toSet()
+
+		return files.flatMap { permitted(it) - it.typeName }.toSet().count(names::contains)
+	}
+
+	/** The simple names of the types a sealed type of [source] permits; of a member type the name of the type it lies in. */
+	private fun permitted(source: JavaSource): Set<String> = PERMITS.findAll(source.code)
+		.flatMap { it.groupValues[1].split(',') }
+		.map { it.trim().removePrefix("${source.packageName}.").substringBefore('.') }
+		.toSet()
 
 	private companion object {
 		/** How many files a package holds directly. */
 		const val LIMIT = 7
+
+		/** What a sealed type permits: the names behind `permits`, up to the type's body. */
+		val PERMITS = Regex("""\bpermits\s+([\w.\s,]+)\{""")
 	}
 }
