@@ -60,6 +60,31 @@ class JavaSourceTest {
 		assertThat(source.hasSibling(JavaSource.MAIN, "TokenView")).isTrue()
 		assertThat(source.hasSibling(JavaSource.MAIN, "Token")).isFalse()
 		assertThat(source.hasSibling(JavaSource.TEST, "TokenPair")).isFalse()
+		assertThat(source.typesBeside(JavaSource.MAIN)).containsExactlyInAnyOrder("TokenPair", "TokenView")
+		assertThat(source.typesBeside(JavaSource.TEST)).containsExactly("TokenPairTest")
+	}
+
+	@Test
+	fun `a source set of tests, or of what they share, is not one of code`() {
+		assertThat(source.codeSourceSets).isEmpty()
+
+		listOf("main", "generator", "testFixtures", "dockerTest").forEach {
+			directory.resolve("session-api/src/$it/java/com/example/session/Session.java").createParentDirectories().createFile()
+		}
+
+		assertThat(source.codeSourceSets).containsExactly("generator", JavaSource.MAIN)
+	}
+
+	@Test
+	fun `a package groups others where a file lies below it in the same source set, in Java or in Kotlin`() {
+		assertThat(source.groupsPackages()).isFalse()
+
+		val below = "com/example/session/model/token/seal"
+		directory.resolve("session-api/src/main/java/$below/Seal.java").createParentDirectories().createFile()
+		assertThat(source.groupsPackages()).isFalse()
+
+		directory.resolve("session-api/src/test/kotlin/$below/SealTest.kt").createParentDirectories().createFile()
+		assertThat(source.groupsPackages()).isTrue()
 	}
 
 	@Test
