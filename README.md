@@ -58,6 +58,9 @@ module means another line there. Project discovery replaces that list: every dir
 `build.gradle.kts` becomes a project, named after its path. `libs/core` becomes `:libs:core`, and
 `libs/core/core-api` becomes `:libs:core:core-api`.
 
+A directory may be named after a version, such as `server/1.21.11` for the code of one Minecraft version. Gradle allows
+no project of that name, so the project takes the name of the directory above it as well: `:server:server-1-21-11`.
+
 ### Applying it
 
 It is a settings plugin, applied in `settings.gradle.kts`:

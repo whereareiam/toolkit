@@ -24,6 +24,33 @@ class ToolkitProjectDiscoveryPluginTest {
 	}
 
 	@Test
+	fun `names the project of a version directory after the directory above it too`() {
+		writeSettings("""enableFeaturePreview("TYPESAFE_PROJECT_ACCESSORS")""")
+		project("server")
+		project("server/1.21.1")
+		project("server/1.21.11")
+		project("server/1.21.11/agent")
+
+		assertEquals(
+			listOf(":server", ":server:server-1-21-1", ":server:server-1-21-11", ":server:server-1-21-11:agent"),
+			projects()
+		)
+	}
+
+	@Test
+	fun `builds the project of a version directory in that directory`() {
+		writeSettings()
+		write("server/26.1/build.gradle.kts", """tasks.register("where") { val dir = projectDir; doLast { println("dir=${'$'}dir") } }""")
+		write("server/26.1/agent/build.gradle.kts", """tasks.register("where") { val dir = projectDir; doLast { println("dir=${'$'}dir") } }""")
+
+		val output = runner("where").build().output
+		val root = projectDir.toRealPath()
+
+		assertTrue(output.lines().contains("dir=${root.resolve("server/26.1")}"), output)
+		assertTrue(output.lines().contains("dir=${root.resolve("server/26.1/agent")}"), output)
+	}
+
+	@Test
 	fun `leaves out separate builds and everything below them`() {
 		writeSettings()
 		project("app")

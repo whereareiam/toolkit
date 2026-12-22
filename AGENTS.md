@@ -35,7 +35,8 @@ its plugin marker; a plugin made of several modules keeps them below its folder:
   plugin module, so no test passes `--no-watch-fs` or names a TestKit directory itself.
 - `project-discovery`: `me.whereareiam.toolkit.project-discovery`, a settings plugin that includes every directory
   with a build script, except separate builds (a directory with its own settings script) and the directories the
-  settings script excludes through `projectDiscovery { exclude(...) }`.
+  settings script excludes through `projectDiscovery { exclude(...) }`. A directory named after a version is a project
+  named after the directory above it as well (`server/1.21.11` is `:server:server-1-21-11`).
 - `publish-maven`: `me.whereareiam.toolkit.publish.maven`, Maven publishing to `registry.whereareiam.me`.
 - `publish-docker`: `me.whereareiam.toolkit.publish.docker`, Docker build, login and push tasks.
 
