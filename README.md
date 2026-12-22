@@ -10,6 +10,7 @@ dependencies.
 | [Project discovery](#project-discovery) | `me.whereareiam.toolkit.project-discovery` | `settings.gradle.kts` | Includes every directory with a build script as a project |
 | [Architecture](#architecture) | `me.whereareiam.toolkit.architecture` | the root project, and modules that override their role | Fails the build when a module depends on another family's API or implementation |
 | [Shipshape](#shipshape) | `me.whereareiam.toolkit.shipshape` | the root project | Fails the build where its sources and build scripts break the standard's general rules |
+| [TestKit](#testkit) | `me.whereareiam.toolkit.testkit` | each project whose tests run builds | Lets a test edit a build and build it again at once |
 | [Versioning](#versioning) | `me.whereareiam.toolkit.versioning` | any project | Sets the project version from the `VERSION` environment variable |
 | [Distribution](#distribution) | `me.whereareiam.toolkit.distribution` | the project that ships release files | Collects release files under their final names in one directory |
 | [Maven publishing](#maven-publishing) | `me.whereareiam.toolkit.publish.maven` | each published module | Publishes a module, its sources and Javadoc to `registry.whereareiam.me` |
@@ -619,6 +620,38 @@ BreachReport(findings).conclude(name, report.get().asFile, logger, "The rules of
 
 `LineWidth` (`api.measure`) measures a line as `line-length` does, for files shipshape does not read, and
 `ImportOrder` (`api.measure`) puts a file's imports in the order `import-order` asks, for a build that writes Java.
+
+</details>
+
+<a id="testkit"></a>
+<details>
+<summary><strong>TestKit</strong> · <code>me.whereareiam.toolkit.testkit</code></summary>
+
+### What it is for
+
+A test of a Gradle plugin runs builds of its own with Gradle's TestKit, and often edits a build file and builds again
+at once. Gradle keeps what it read between builds and learns of an edit from the operating system's file events. The
+test can be faster than the event: the second build then reuses its configuration cache and runs with the old file, so
+the test fails now and then, mostly on macOS and on a busy machine. TestKit itself turns file watching off only on
+Windows. This plugin turns it off everywhere, once for every build the project's tests run.
+
+### Applying it
+
+Apply it to each project whose tests use `GradleRunner`:
+
+```kotlin
+plugins {
+    `java-gradle-plugin`
+    id("me.whereareiam.toolkit.testkit") version "<version>"
+}
+```
+
+The tests themselves change nothing. Every `Test` task of the project gets a TestKit directory of its own,
+`build/tmp/<task>/testkit`, which is the Gradle user home of the builds its tests run. Its `gradle.properties` holds
+`org.gradle.vfs.watch=false`, written before the tests start.
+
+A `GradleRunner` that names another directory with `withTestKitDir` leaves the plugin's directory, and its builds
+watch files again.
 
 </details>
 
