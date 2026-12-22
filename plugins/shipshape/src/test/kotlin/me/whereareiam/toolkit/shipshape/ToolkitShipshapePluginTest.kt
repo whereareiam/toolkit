@@ -45,6 +45,17 @@ class ToolkitShipshapePluginTest {
 	}
 
 	@Test
+	fun `the checks read nothing a tool leaves behind, and so run beside the tasks that write it`() {
+		val sandbox = "$ROOT\ntasks.register<Copy>(\"prepareTestSandbox\") {\n\tfrom(\"settings.gradle.kts\")\n" +
+			"\tinto(\".intellijPlatform/sandbox\")\n}\n"
+		val build = ShipshapeBuild.service(directory, sandbox)
+
+		val result = build.build("prepareTestSandbox", "check")
+
+		assertThat(TASKS.map { result.task(it)?.outcome }).containsOnly(TaskOutcome.SUCCESS)
+	}
+
+	@Test
 	fun `the settings script is read by the build rules that read it, and a change to it is read anew`() {
 		val build = ShipshapeBuild.service(directory)
 
