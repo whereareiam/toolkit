@@ -427,8 +427,9 @@ excuses something. Each table below is one category and its task, `verify<Catego
 
 | Rule | Reads | What it asks |
 | --- | --- | --- |
-| `package-size` | text | A package holds at most seven files directly; a sealed type counts as one with the types it permits, which Java keeps in its package |
+| `package-size` | text | A package holds at most seven files directly, more are grouped by what they are about; a sealed type counts as one with the types it permits, which Java keeps in its package |
 | `role-folder` | shape | In an API an enum lies below `type/` and a class named `…Options` below `config/`; in every module an exception lies below `exception/` |
+| `role-last` | text | A package names its subject before its role, `token.model` and not `model.token`: nothing but another role folder lies below `config`, `exception`, `model` or `type`, in Java and in Kotlin. In a module named after such a word, `config-common`, it is the subject |
 | `lone-package` | text | No package is made for one file, but `config`, `exception`, `model`, `type`, the `roleFolders` of the build or the module, a module's own package (the one all its main packages lie in), a package that groups others and one that mirrors a package of the module's code in another source set, as a test's does; Kotlin files count beside Java ones |
 | `util-package` | shape | A package named `util` holds classes of static operations only, and no assembly has one |
 

@@ -150,7 +150,7 @@ class JavaSource(
 		const val MAPPER = "Mapper"
 
 		/** The languages a module's types are written in, by the folder of their sources, each with the ending of its files. */
-		private val EXTENSIONS = mapOf("java" to "java", "kotlin" to "kt")
+		internal val EXTENSIONS = mapOf("java" to "java", "kotlin" to "kt")
 
 		private val PACKAGE = Regex("""(?m)^\s*package\s+([\w.]+)\s*;""")
 		private val IMPORT = Regex("""(?m)^\s*import\s+(?:static\s+)?([\w.]+(?:\.\*)?)\s*;""")

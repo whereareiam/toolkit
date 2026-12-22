@@ -13,10 +13,10 @@ class PackageSizeRuleTest {
 	private val rule = PackageSizeRule()
 
 	@Test
-	fun `seven files lie directly in a package, and more below it`() {
+	fun `seven files lie directly in a package, and more in packages beside it`() {
 		val fixture = classes(LayoutFixture.service(directory), "session-api", "main", "com.example.session.model", 7)
 
-		assertThat(classes(fixture, "session-api", "main", "com.example.session.model.token", 3).breaches(rule)).isEmpty()
+		assertThat(classes(fixture, "session-api", "main", "com.example.session.token.model", 3).breaches(rule)).isEmpty()
 	}
 
 	@Test
@@ -24,10 +24,10 @@ class PackageSizeRuleTest {
 		val fixture = classes(LayoutFixture.service(directory), "session-api", "main", "com.example.session.model", 8)
 
 		assertThat(classes(fixture, "session-common", "test", "com.example.session", 9).breaches(rule)).containsExactly(
-			"package-size session-api/src/main/java/com/example/session/model holds 8 files directly; a package holds at most 7, the " +
-				"rest grouped below it by what they are about",
-			"package-size session-common/src/test/java/com/example/session holds 9 files directly; a package holds at most 7, the rest " +
-				"grouped below it by what they are about",
+			"package-size session-api/src/main/java/com/example/session/model holds 8 files directly; a package holds at most 7, " +
+				"grouped by what they are about",
+			"package-size session-common/src/test/java/com/example/session holds 9 files directly; a package holds at most 7, " +
+				"grouped by what they are about",
 		)
 	}
 
@@ -36,10 +36,10 @@ class PackageSizeRuleTest {
 		val fixture = classes(LayoutFixture.service(directory), "session-api", "main", "com.example.session", 15)
 
 		assertThat(classes(fixture, "session-common", "main", "com.example.session", 11).breaches(rule)).containsExactly(
-			"package-size session-api/src/main/java/com/example/session holds 15 files directly; a package holds at most 7, the rest " +
-				"grouped below it by what they are about",
-			"package-size session-common/src/main/java/com/example/session holds 11 files directly; a package holds at most 7, the rest " +
-				"grouped below it by what they are about",
+			"package-size session-api/src/main/java/com/example/session holds 15 files directly; a package holds at most 7, " +
+				"grouped by what they are about",
+			"package-size session-common/src/main/java/com/example/session holds 11 files directly; a package holds at most 7, " +
+				"grouped by what they are about",
 		)
 	}
 
@@ -51,8 +51,8 @@ class PackageSizeRuleTest {
 
 		assertThat(fixture.breaches(rule)).isEmpty()
 		assertThat(fixture.java("session-api", "main", "com.example.session.model.Session").breaches(rule)).containsExactly(
-			"package-size session-api/src/main/java/com/example/session/model holds 8 files directly; a package holds at most 7, the " +
-				"rest grouped below it by what they are about",
+			"package-size session-api/src/main/java/com/example/session/model holds 8 files directly; a package holds at most 7, " +
+				"grouped by what they are about",
 		)
 	}
 
@@ -64,8 +64,8 @@ class PackageSizeRuleTest {
 			.java("session-api", "main", "com.example.session.model.Kind", sealed("Kind", "Kind.Web, Kind.Game"))
 
 		assertThat(fixture.breaches(rule)).containsExactly(
-			"package-size session-api/src/main/java/com/example/session/model holds 8 files directly; a package holds at most 7, the " +
-				"rest grouped below it by what they are about",
+			"package-size session-api/src/main/java/com/example/session/model holds 8 files directly; a package holds at most 7, " +
+				"grouped by what they are about",
 		)
 	}
 
