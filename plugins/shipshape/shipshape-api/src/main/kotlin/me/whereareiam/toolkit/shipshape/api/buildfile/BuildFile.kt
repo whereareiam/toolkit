@@ -158,7 +158,7 @@ class BuildFile(
 		const val NAME = "build.gradle.kts"
 
 		/** The folders a build or a tool leaves behind, and git's own: a build file below one is none of the build. */
-		val LEFT_BEHIND = setOf("build", ".gradle", ".git", ".kotlin", ".idea", "node_modules")
+		val LEFT_BEHIND = setOf("build", ".gradle", ".git", ".kotlin", ".idea", ".intellijPlatform", "node_modules")
 
 		private const val PLUGINS = "plugins"
 		private const val DEPENDENCIES = "dependencies"
