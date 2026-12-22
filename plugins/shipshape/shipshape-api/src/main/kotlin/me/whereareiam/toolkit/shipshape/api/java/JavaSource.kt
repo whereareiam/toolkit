@@ -66,16 +66,20 @@ class JavaSource(
 	/** Says whether the file lies in the role folder [folder] of its module, or below it. */
 	fun isBelow(folder: RoleFolder): Boolean = folder.folder in packageName.split('.')
 
-	/** The source sets of the file's module that hold Java, `main`, `test` and any other, by their names. */
+	/** The source sets of the file's module that hold Java or Kotlin, `main`, `test` and any other, by their names. */
 	val sourceSets: List<String>
 		get() = sourceRoot.parentFile.parentFile.listFiles().orEmpty()
-			.filter { it.resolve("java").isDirectory }
+			.filter { sourceSet -> EXTENSIONS.keys.any { sourceSet.resolve(it).isDirectory } }
 			.map(File::getName)
 			.sorted()
 
-	/** The folder a file of [packageName] has in the source set [name] of the same module. */
-	fun siblingFolder(name: String): File =
-		sourceRoot.parentFile.parentFile.resolve("$name/java/${packageName.replace('.', '/')}")
+	/**
+	 * Says whether the source set [sourceSet] of the file's module holds a file of [packageName] named after [type],
+	 * written in Java or in Kotlin.
+	 */
+	fun hasSibling(sourceSet: String, type: String): Boolean = EXTENSIONS.any { (language, extension) ->
+		sourceRoot.parentFile.parentFile.resolve("$sourceSet/$language/${packageName.replace('.', '/')}/$type.$extension").isFile
+	}
 
 	/**
 	 * Finds [pattern] in the file without its comments.
@@ -116,6 +120,9 @@ class JavaSource(
 
 		/** What the name of a mapper ends in. */
 		const val MAPPER = "Mapper"
+
+		/** The languages a module's types are written in, by the folder of their sources, each with the ending of its files. */
+		private val EXTENSIONS = mapOf("java" to "java", "kotlin" to "kt")
 
 		private val PACKAGE = Regex("""(?m)^\s*package\s+([\w.]+)\s*;""")
 		private val IMPORT = Regex("""(?m)^\s*import\s+(?:static\s+)?([\w.]+(?:\.\*)?)\s*;""")

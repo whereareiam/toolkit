@@ -6,6 +6,8 @@ import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Path
+import kotlin.io.path.createFile
+import kotlin.io.path.createParentDirectories
 
 class JavaSourceTest {
 	@TempDir
@@ -42,8 +44,22 @@ class JavaSourceTest {
 		assertThat(source.main).isFalse()
 		assertThat(source.sourceSet).isEqualTo(JavaSource.TEST)
 		assertThat(source.isOf(JavaSource.TEST)).isTrue()
-		assertThat(source.siblingFolder(JavaSource.MAIN))
-			.isEqualTo(directory.resolve("session-api/src/main/java/com/example/session/model/token").toFile())
+	}
+
+	@Test
+	fun `a file knows the types of its package in the other source sets of its module, in Java and in Kotlin`() {
+		assertThat(source.sourceSets).containsExactly(JavaSource.TEST)
+
+		val main = directory.resolve("session-api/src/main")
+		listOf("java/com/example/session/model/token/TokenPair.java", "kotlin/com/example/session/model/token/TokenView.kt")
+			.map(main::resolve)
+			.forEach { it.createParentDirectories().createFile() }
+
+		assertThat(source.sourceSets).containsExactly(JavaSource.MAIN, JavaSource.TEST)
+		assertThat(source.hasSibling(JavaSource.MAIN, "TokenPair")).isTrue()
+		assertThat(source.hasSibling(JavaSource.MAIN, "TokenView")).isTrue()
+		assertThat(source.hasSibling(JavaSource.MAIN, "Token")).isFalse()
+		assertThat(source.hasSibling(JavaSource.TEST, "TokenPair")).isFalse()
 	}
 
 	@Test

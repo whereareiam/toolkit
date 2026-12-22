@@ -12,7 +12,7 @@ import me.whereareiam.toolkit.shipshape.api.type.Enforcement
  * `<Class>IntegrationTest`, and the second name and the tag `integration` go together. A file of the source set
  * `test` that holds tests is read. The class may lie in any source set of the module that holds code rather than
  * tests: `main`, or another such as the `generator` a build runs to write data, but not `testFixtures` or a suite
- * of tests such as `dockerTest`.
+ * of tests such as `dockerTest`, and it may be written in Kotlin, whose file then bears its name.
  *
  * A module without main code is a suite of tests across modules, such as the live suites of a build, whose tests are
  * named after the feature or behaviour they check: there is no class of the module to name them after, so only the
@@ -24,6 +24,8 @@ internal class TestNameRule : SourceRule {
 	override val category = TestRules.CATEGORY
 
 	override val enforcement = Enforcement.FAILS
+
+	override val reads = setOf("**/src/*/kotlin/**/*.kt")
 
 	override fun check(sources: JavaSources, context: RuleContext): List<Breach> = sources.modules.flatMap { module ->
 		val files = sources.of(module)
@@ -65,7 +67,7 @@ internal class TestNameRule : SourceRule {
 		if (integration) add(source.typeName.removeSuffix(INTEGRATION_TEST))
 		if (named) add(source.typeName.removeSuffix(TEST))
 	}.filter(String::isNotEmpty).filter { name ->
-		source.sourceSets.filterNot(::holdsTests).any { source.siblingFolder(it).resolve("$name.java").isFile }
+		source.sourceSets.filterNot(::holdsTests).any { source.hasSibling(it, name) }
 	}
 
 	/** Says whether the source set [name] holds tests or what they share: `test`, `testFixtures`, `dockerTest`. */
