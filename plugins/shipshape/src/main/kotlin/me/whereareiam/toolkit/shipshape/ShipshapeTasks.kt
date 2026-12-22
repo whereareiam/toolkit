@@ -4,6 +4,7 @@ import me.whereareiam.toolkit.architecture.ArchitectureKinds
 import me.whereareiam.toolkit.architecture.type.ArchitectureKind
 import me.whereareiam.toolkit.shipshape.api.BuildRule
 import me.whereareiam.toolkit.shipshape.api.ClassRule
+import me.whereareiam.toolkit.shipshape.api.ModuleShipshapeExtension
 import me.whereareiam.toolkit.shipshape.api.Rule
 import me.whereareiam.toolkit.shipshape.api.RuleCategory
 import me.whereareiam.toolkit.shipshape.api.ShapeRule
@@ -52,7 +53,7 @@ internal class ShipshapeTasks(
 			modules.set(project.provider(this@ShipshapeTasks::modules))
 			packageRoots.set(extension.packageRoots)
 			wiringAnnotations.set(extension.wiringAnnotations)
-			roleFolders.set(extension.roleFolders)
+			roleFolders.set(project.provider(this@ShipshapeTasks::roleFolders))
 			translations.set(extension.translations)
 			conventionPlugins.set(extension.conventionPlugins)
 			exemptions.set(kinds.map(extension.registry::declared))
@@ -118,6 +119,18 @@ internal class ShipshapeTasks(
 	/** Every project of the build, each with its architecture kind. */
 	private fun modules(): Map<JavaModule, ArchitectureKind> = project.allprojects.sortedBy(Project::getPath).associate {
 		JavaModule(it.path, it.projectDir.relativeTo(project.rootDir).invariantSeparatorsPath, it.name) to ArchitectureKinds.of(it)
+	}
+
+	/** The role folders of every project, by its path: the build's own and those a build file at or above its folder names. */
+	private fun roleFolders(): Map<String, Set<String>> {
+		val own = extension.roleFolders.get()
+		val named = project.allprojects.mapNotNull { module ->
+			module.extensions.findByType(ModuleShipshapeExtension::class.java)?.let { module.projectDir to it.roleFolders.get() }
+		}
+
+		return project.allprojects.sortedBy(Project::getPath).associate { module ->
+			module.path to own + named.filter { (folder, _) -> module.projectDir.startsWith(folder) }.flatMap { (_, names) -> names }
+		}
 	}
 
 	/** The files [patterns] name below the root project's folder, without what a build left behind; none for no pattern. */

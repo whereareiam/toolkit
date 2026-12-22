@@ -41,6 +41,7 @@ class LayoutFixture(
 ) {
 	private val modules = linkedMapOf(JavaModule(":", "", name) to rootKind)
 	private val excused = ExemptionDeclarations()
+	private val moduleRoleFolders = mutableMapOf<String, Set<String>>()
 
 	/** Adds a module at the folder its [path] names. */
 	fun module(path: String, kind: ArchitectureKind): LayoutFixture = apply {
@@ -74,6 +75,11 @@ class LayoutFixture(
 	/** States what the root build file excuses of [kind]: each place with its reason. */
 	fun excusing(kind: ExemptionKind, vararg declared: Pair<String, String>): LayoutFixture = apply {
 		declared.forEach { (place, reason) -> excused.declare(kind, place, reason, ShipshapeExtension.NAME) }
+	}
+
+	/** Names role folders of the module at [path] alone, beside the build's own. */
+	fun roleFolders(path: String, vararg names: String): LayoutFixture = apply {
+		moduleRoleFolders[path] = names.toSet()
 	}
 
 	/** What [rule] finds in the text of the build's sources, each breach as the line a build prints. */
@@ -112,7 +118,11 @@ class LayoutFixture(
 	fun repository(): JavaSources = JavaSources(directory.toFile(), modules.keys.toList())
 
 	/** What a rule may know of the build. */
-	fun context(): RuleContext = RuleContext(modules, packageRoots, wiringAnnotations, roleFolders, translations)
+	fun context(): RuleContext {
+		val folders = modules.keys.associate { it.path to roleFolders + moduleRoleFolders[it.path].orEmpty() }
+
+		return RuleContext(modules, packageRoots, wiringAnnotations, folders, translations)
+	}
 
 	/** Compiles the source set [sourceSet] of [module] against [classPath] into a folder of its own, and returns that folder. */
 	private fun compile(module: JavaModule, sourceSet: String, classPath: List<File>): File {

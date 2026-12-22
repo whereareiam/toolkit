@@ -208,6 +208,20 @@ class ToolkitShipshapePluginTest {
 	}
 
 	@Test
+	fun `a role folder a module names may hold one file there, and a change to the names is read anew`() {
+		val build = ShipshapeBuild.service(directory)
+			.write("session-common/build.gradle.kts", namingRoleFolder("store"))
+			.write("$COMMON/store/SessionStore.java", STORE)
+
+		assertThat(build.build("verifyPackages", "--configuration-cache").task(":verifyPackages")?.outcome).isEqualTo(TaskOutcome.SUCCESS)
+
+		build.write("session-common/build.gradle.kts", namingRoleFolder("cache"))
+
+		assertThat(build.fail("verifyPackages", "--configuration-cache").output)
+			.contains(" - lone-package $COMMON/store is a package made for SessionStore alone")
+	}
+
+	@Test
 	fun `a module declares exemptions only in a build shipshape holds`() {
 		val build = ShipshapeBuild.service(directory, "")
 			.write("session-api/build.gradle.kts", "plugins {\n\tid(\"me.whereareiam.toolkit.shipshape\")\n}\n")
@@ -257,6 +271,10 @@ class ToolkitShipshapePluginTest {
 		"plugins {\n\tid(\"me.whereareiam.toolkit.shipshape\")\n}\n\n" +
 		"shipshape {\n\texempt(LanguageRules.CATCHES_EVERYTHING, \"$type\", \"A listing must answer\")\n}\n"
 
+	/** A module's build file that names [folder] a role folder of its own. */
+	private fun namingRoleFolder(folder: String): String = "plugins {\n\tid(\"me.whereareiam.toolkit.shipshape\")\n}\n\n" +
+		"shipshape {\n\troleFolders.add(\"$folder\")\n}\n"
+
 	private fun manager(type: String): String = "package com.example.session;\n\n/**\n * Manages.\n */\npublic interface $type {\n}\n"
 
 	private companion object {
@@ -269,6 +287,8 @@ class ToolkitShipshapePluginTest {
 		const val KIND = "package com.example.session;\n\n/**\n * Where a session is held.\n */\npublic enum SessionKind {\n\tWEB\n}\n"
 
 		val REPORTS = CATEGORIES.map { "build/verify-$it/report.txt" }
+
+		const val STORE = "package com.example.session.store;\n\n/**\n * Holds sessions.\n */\npublic interface SessionStore {\n}\n"
 
 		val WORDS = """
 			package com.example.session;

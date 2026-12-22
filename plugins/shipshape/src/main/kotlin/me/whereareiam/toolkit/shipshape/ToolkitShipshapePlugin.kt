@@ -12,7 +12,8 @@ import org.gradle.language.base.plugins.LifecycleBasePlugin
 /**
  * Holds a build's Java and build files to the general rules of the standard: a task for each category of
  * rules, `verifyImports` and the others, each a part of `check`, over the root project and every module below it. Applied
- * to a module of such a build, it gives the module's build file a block for the exemptions of its own places.
+ * to a module of such a build, it gives the module's build file a block for the role folders and the
+ * exemptions of its own places.
  */
 class ToolkitShipshapePlugin : Plugin<Project> {
 	override fun apply(project: Project) {

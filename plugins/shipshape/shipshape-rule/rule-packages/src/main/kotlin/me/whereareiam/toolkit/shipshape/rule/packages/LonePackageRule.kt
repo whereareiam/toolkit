@@ -11,7 +11,7 @@ import me.whereareiam.toolkit.shipshape.api.type.RoleFolder
 /**
  * No package is made for one file. The fixed role folders are the exception, because a predictable
  * place is worth more than a saved folder: `config`, `exception`, `model` and `type`, and the build's own role folders
- * of `shipshape { roleFolders }`. A module's own package
+ * of `shipshape { roleFolders }`, named for the whole build or for the modules below one folder. A module's own package
  * is no such folder, nor is one that groups packages below it, nor one that mirrors a package of the module's code in
  * another source set, as the package of a test does. Files written in Kotlin count beside those written in Java.
  */
@@ -27,7 +27,7 @@ internal class LonePackageRule : SourceRule {
 		val files = sources.of(module)
 		val own = ownPackage(files)
 		val folders = files.groupBy(JavaSource::folder)
-		val fixed = FIXED + context.roleFolders
+		val fixed = FIXED + context.roleFoldersOf(module)
 
 		folders.filterValues { it.size == 1 }.values.map(List<JavaSource>::single)
 			.filter { it.packageName != own && it.packageName.substringAfterLast('.') !in fixed }

@@ -71,9 +71,9 @@ abstract class VerifyCategory : DefaultTask() {
 	@get:Input
 	abstract val wiringAnnotations: SetProperty<String>
 
-	/** The names of the build's own role folders. */
+	/** The role folders of each module beside the fixed ones, by the module's path. */
 	@get:Input
-	abstract val roleFolders: SetProperty<String>
+	abstract val roleFolders: MapProperty<String, Set<String>>
 
 	/** The languages the build's words are said in, the source first. */
 	@get:Input
