@@ -8,6 +8,7 @@ dependencies.
 | Plugin | ID | Applied in | What it does |
 | --- | --- | --- | --- |
 | [Project discovery](#project-discovery) | `me.whereareiam.toolkit.project-discovery` | `settings.gradle.kts` | Includes every directory with a build script as a project |
+| [Version sources](#version-sources) | `me.whereareiam.toolkit.version-sources` | each project in a directory named after a version | Builds one code base for several versions, each holding only what changed in it |
 | [Architecture](#architecture) | `me.whereareiam.toolkit.architecture` | the root project, and modules that override their role | Fails the build when a module depends on another family's API or implementation |
 | [Shipshape](#shipshape) | `me.whereareiam.toolkit.shipshape` | the root project | Fails the build where its sources and build scripts break the standard's general rules |
 | [TestKit](#testkit) | `me.whereareiam.toolkit.testkit` | each project whose tests run builds | Lets a test edit a build and build it again at once |
@@ -111,6 +112,54 @@ exists in the build.
 > `TYPESAFE_PROJECT_ACCESSORS` it generates project accessors (`projects.tools.ide`) that disagree between builds
 > with and without the removal: they share one cache entry in the Gradle user home, and whichever build ran first on
 > a machine decides the accessors of both.
+
+</details>
+
+<a id="version-sources"></a>
+<details>
+<summary><strong>Version sources</strong> · <code>me.whereareiam.toolkit.version-sources</code></summary>
+
+### What it is for
+
+Code that runs on several versions of something else, such as a Minecraft mod, is mostly the same for all of them. With
+version sources, each version is a project of its own that compiles the shared code against its version and holds only
+the files that differ:
+
+```text
+server/
+  src/main/java/Server.java            shared by every version
+  1.21.1/
+    build.gradle.kts
+    src/main/java/GameNames.java       used by 1.21.1
+  1.21.11/
+    build.gradle.kts
+    src/main/java/GameNames.java       used from 1.21.11 on
+  26.1/
+    build.gradle.kts                   nothing changed: uses the file of 1.21.11
+```
+
+### Applying it
+
+Apply it in the build file of each version, or in the convention plugin they share:
+
+```kotlin
+plugins {
+    `java-library`
+    id("me.whereareiam.toolkit.version-sources") version "<version>"
+}
+```
+
+The project's directory must be named after its version, such as `1.21.11`; [project discovery](#project-discovery)
+includes such directories.
+
+### Which file is used
+
+A project takes the files of `src/` beside the version directories first, then those of each version directory from the
+oldest up to its own; newer versions never reach it. When several hold a file at the same path, the newest wins. A file in
+`src/` can therefore serve most versions and be replaced from one version on. Versions are ordered by their numbers, so
+`1.21.4` comes before `1.21.11`.
+
+This holds for the Java sources and the resources of every source set, tests included.
 
 </details>
 

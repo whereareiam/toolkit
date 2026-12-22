@@ -37,6 +37,9 @@ its plugin marker; a plugin made of several modules keeps them below its folder:
   with a build script, except separate builds (a directory with its own settings script) and the directories the
   settings script excludes through `projectDiscovery { exclude(...) }`. A directory named after a version is a project
   named after the directory above it as well (`server/1.21.11` is `:server:server-1-21-11`).
+- `version-sources`: `me.whereareiam.toolkit.version-sources`, builds a project in a directory named after a version from
+  the `src/` beside the version directories and the directories up to its own, the newest holder of a file winning. It
+  knows no game and no platform; what sets a version apart stays in the build that applies it.
 - `publish-maven`: `me.whereareiam.toolkit.publish.maven`, Maven publishing to `registry.whereareiam.me`.
 - `publish-docker`: `me.whereareiam.toolkit.publish.docker`, Docker build, login and push tasks.
 
@@ -87,7 +90,7 @@ label. Readers are developers whose builds apply Toolkit's plugins.
 
 - Titles use `Area: Description`, with a past-tense description of what changed for a build:
   `Introduced`, `Changed`, `Fixed`, `Removed`.
-- Areas are the plugins and libraries: `Architecture`, `Shipshape`, `Distribution`, `Versioning`, `TestKit`, `Discovery`, `Maven`,
+- Areas are the plugins and libraries: `Architecture`, `Shipshape`, `Distribution`, `Versioning`, `TestKit`, `Discovery`, `Sources`, `Maven`,
   `Docker`, `Linkage`. A change
   across plugins takes `Publishing` when it is about publishing, otherwise `Toolkit`. Add an area only for a new
   plugin or library, and add it to this list in the same pull request. Never use class or task names as an area.
