@@ -28,6 +28,9 @@ its plugin marker; a plugin made of several modules keeps them below its folder:
 - `distribution`: `me.whereareiam.toolkit.distribution`, collects release files under their final names
   (`assembleDistribution`).
 - `versioning`: `me.whereareiam.toolkit.versioning`, sets the project version from `VERSION`.
+- `testkit`: `me.whereareiam.toolkit.testkit`, gives every test task a TestKit directory whose `gradle.properties`
+  turns file watching off, so a build a test runs sees each edit made before it. The root build applies it to every
+  plugin module, so no test passes `--no-watch-fs` or names a TestKit directory itself.
 - `project-discovery`: `me.whereareiam.toolkit.project-discovery`, a settings plugin that includes every directory
   with a build script, except separate builds (a directory with its own settings script) and the directories the
   settings script excludes through `projectDiscovery { exclude(...) }`.
@@ -44,7 +47,7 @@ Every folder under `libraries/` is one Java library, published as `me.whereareia
 
 The root `build.gradle.kts` sets the group `me.whereareiam.toolkit`, the Java 21 toolchain and the publishing
 repository. The version comes from the `VERSION` environment variable; without it, toolkit's own versioning plugin (compiled
-by `buildSrc` from `plugins/versioning`) names a development build of the next release from git. `./gradlew publish`
+by `buildSrc` from `plugins/versioning`, as the testkit plugin is from `plugins/testkit`) names a development build of the next release from git. `./gradlew publish`
 publishes to `https://registry.whereareiam.me/maven/packages` (`PUBLISH_*` variables, see the README); there is no
 Gradle Plugin Portal publication.
 
@@ -81,7 +84,7 @@ label. Readers are developers whose builds apply Toolkit's plugins.
 
 - Titles use `Area: Description`, with a past-tense description of what changed for a build:
   `Introduced`, `Changed`, `Fixed`, `Removed`.
-- Areas are the plugins and libraries: `Architecture`, `Shipshape`, `Distribution`, `Versioning`, `Discovery`, `Maven`,
+- Areas are the plugins and libraries: `Architecture`, `Shipshape`, `Distribution`, `Versioning`, `TestKit`, `Discovery`, `Maven`,
   `Docker`, `Linkage`. A change
   across plugins takes `Publishing` when it is about publishing, otherwise `Toolkit`. Add an area only for a new
   plugin or library, and add it to this list in the same pull request. Never use class or task names as an area.

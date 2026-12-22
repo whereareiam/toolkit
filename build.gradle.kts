@@ -30,6 +30,11 @@ subprojects {
         }
     }
 
+    // The tests of a Gradle plugin run builds of their own.
+    plugins.withId("java-gradle-plugin") {
+        apply(plugin = "me.whereareiam.toolkit.testkit")
+    }
+
     plugins.withId("maven-publish") {
         extensions.configure<PublishingExtension> {
             publications.withType<MavenPublication>().matching { it.name == "pluginMaven" }.configureEach {
