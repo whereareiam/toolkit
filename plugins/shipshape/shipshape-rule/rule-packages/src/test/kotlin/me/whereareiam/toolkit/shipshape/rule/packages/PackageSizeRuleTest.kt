@@ -43,6 +43,34 @@ class PackageSizeRuleTest {
 		)
 	}
 
+	@Test
+	fun `a sealed type and what it permits count as one, whatever else lies beside them counts for itself`() {
+		val sealed = "public sealed interface Token permits Type1, Type2, Type3, Type4,\n\t\tType5, com.example.session.model.Type6 {\n}\n"
+		val fixture = classes(LayoutFixture.service(directory), "session-api", "main", "com.example.session.model", 12)
+			.java("session-api", "main", "com.example.session.model.Token", sealed)
+
+		assertThat(fixture.breaches(rule)).isEmpty()
+		assertThat(fixture.java("session-api", "main", "com.example.session.model.Session").breaches(rule)).containsExactly(
+			"package-size session-api/src/main/java/com/example/session/model holds 8 files directly; a package holds at most 7, the " +
+				"rest grouped below it by what they are about",
+		)
+	}
+
+	@Test
+	fun `a sealed type that permits a sealed one is one family with it, and one that permits only its own members is a file`() {
+		val fixture = classes(LayoutFixture.service(directory), "session-api", "main", "com.example.session.model", 10)
+			.java("session-api", "main", "com.example.session.model.Token", sealed("Token", "Type1, Signed"))
+			.java("session-api", "main", "com.example.session.model.Signed", sealed("Signed", "Type2, Type3, Type4"))
+			.java("session-api", "main", "com.example.session.model.Kind", sealed("Kind", "Kind.Web, Kind.Game"))
+
+		assertThat(fixture.breaches(rule)).containsExactly(
+			"package-size session-api/src/main/java/com/example/session/model holds 8 files directly; a package holds at most 7, the " +
+				"rest grouped below it by what they are about",
+		)
+	}
+
+	private fun sealed(type: String, permitted: String): String = "public sealed interface $type permits $permitted {\n}\n"
+
 	private fun classes(fixture: LayoutFixture, module: String, sourceSet: String, packageName: String, count: Int): LayoutFixture =
 		(1..count).fold(fixture) { filled, number -> filled.java(module, sourceSet, "$packageName.Type$number") }
 }
