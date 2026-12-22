@@ -75,6 +75,19 @@ class RuleRegistryTest {
 	}
 
 	@Test
+	fun `what a module declares is kept apart from the root's, a module below another's folder first`() {
+		registry.register(OWNS_DIGEST)
+		registry.register(Source("digest-owner", setOf(OWNS_DIGEST)))
+		registry.declare(OWNS_DIGEST, "com.example.Digest", "The SHA-256 of a token", "shipshape")
+		registry.declareIn("token/build.gradle.kts", OWNS_DIGEST, "com.example.Token", "Tokens are digests", "shipshape")
+		registry.declareIn("token/token-api/build.gradle.kts", OWNS_DIGEST, "com.example.Key", "Keys are digests", "shipshape")
+
+		assertThat(registry.declared(setOf(OWNS_DIGEST)).map { it.place }).containsExactly("com.example.Digest")
+		assertThat(registry.declaredByModules(setOf(OWNS_DIGEST)).map { it.buildFile })
+			.containsExactly("token/token-api/build.gradle.kts", "token/build.gradle.kts")
+	}
+
+	@Test
 	fun `a rule reads registered kinds only`() {
 		registry.register(Source("digest-owner", setOf(OWNS_DIGEST)))
 

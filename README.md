@@ -484,8 +484,8 @@ nothing and passes.
 ### Exemptions
 
 A rule may name kinds of place a build can excuse from it. A declaration names one place and its reason, never a
-whole rule, in the root build file; one that excuses nothing fails the build (`unused-exemption`). The built-in kinds
-are those of `LanguageRules`:
+whole rule, in the root build file or in that of the module it lies in; one that excuses nothing fails the build
+(`unused-exemption`). The built-in kinds are those of `LanguageRules`:
 
 - `catchesEverything`, a class by its full name that is a boundary and catches whatever is thrown (`broad-catch`);
 - `forcedStatic`, a static field a framework forces, by the full name of its type and its own name, as a static door
@@ -497,6 +497,22 @@ import me.whereareiam.toolkit.shipshape.rule.language.LanguageRules
 shipshape {
     exempt(LanguageRules.CATCHES_EVERYTHING, "com.example.delivery.DeliveryWorker", "A delivery that fails must not end the worker")
     exempt(LanguageRules.FORCED_STATIC, "com.example.mod.ModDoor.door", "The mixins reach the mod only statically")
+}
+```
+
+A module declares its own exemptions by applying the plugin as well, which gives its build file a `shipshape` block that
+takes exemptions alone. They excuse places below the module's folder, so those of a module some builds leave out are left
+out with it:
+
+```kotlin
+import me.whereareiam.toolkit.shipshape.rule.language.LanguageRules
+
+plugins {
+    id("me.whereareiam.toolkit.shipshape")
+}
+
+shipshape {
+    exempt(LanguageRules.CATCHES_EVERYTHING, "com.example.editor.EditorLaunch", "Whatever a launch threw is its outcome")
 }
 ```
 
