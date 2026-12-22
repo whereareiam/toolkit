@@ -2,7 +2,7 @@ package me.whereareiam.toolkit.shipshape.api.type
 
 /**
  * The folders of a module that carry the same name in every build and say what kind of type lies below them: a
- * predictable place is worth more than a saved folder.
+ * predictable place is worth more than a saved folder. What the types are about stands before it, `token/model`.
  */
 enum class RoleFolder(
 	/** The folder's name, which is the last word of its package. */
@@ -16,7 +16,7 @@ enum class RoleFolder(
 	/** The exceptions. */
 	EXCEPTION("exception", heldByOne = true),
 
-	/** The models, and below them the areas they are grouped by. */
+	/** The models. */
 	MODEL("model", heldByOne = true),
 
 	/** The enums and the other closed types. */

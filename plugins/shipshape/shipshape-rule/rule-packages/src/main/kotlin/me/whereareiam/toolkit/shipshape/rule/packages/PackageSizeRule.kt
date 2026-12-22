@@ -8,9 +8,10 @@ import me.whereareiam.toolkit.shipshape.api.report.Breach
 import me.whereareiam.toolkit.shipshape.api.type.Enforcement
 
 /**
- * No package is a long flat list, in main code and in tests. Once more than seven files lie
- * directly in a package it is grouped below by what the files are about (`model/network`), not by another
- * role word. That holds for every package, the root of an api with its contracts among them.
+ * No package is a long flat list, in main code and in tests. Once more than seven files lie directly in a package they
+ * are grouped by what they are about, not by another role word: the files of `model` go to `token/model` and
+ * `network/model`, because [RoleLastRule] keeps a role folder last. That holds for every package, the root of an api
+ * with its contracts among them.
  *
  * A sealed type and the types of the package it permits count as one: Java keeps such a family in one package outside a
  * named module, so nothing could be grouped below it.
@@ -27,7 +28,7 @@ internal class PackageSizeRule : SourceRule {
 		.map { (folder, held) ->
 			Breach(
 				folder, null,
-				"holds $held files directly; a package holds at most $LIMIT, the rest grouped below it by what they are about",
+				"holds $held files directly; a package holds at most $LIMIT, grouped by what they are about",
 			)
 		}
 

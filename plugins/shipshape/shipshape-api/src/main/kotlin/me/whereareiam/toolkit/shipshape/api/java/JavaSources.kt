@@ -33,14 +33,35 @@ class JavaSources(
 		}
 	}
 
+	/**
+	 * The packages of [module] that directly hold a file written in Java or in Kotlin, of every source set, in the order
+	 * of their paths. A rule that asks reads [KOTLIN] too.
+	 */
+	fun packagesOf(module: JavaModule): List<PackageFolder> = JavaSource.EXTENSIONS.flatMap { (language, extension) ->
+		sourceRoots(module, language).flatMap { root ->
+			root.walkTopDown()
+				.filter { folder -> folder.listFiles().orEmpty().any { it.isFile && it.extension == extension } }
+				.map { folder ->
+					val below = folder.relativeTo(root).invariantSeparatorsPath
+
+					PackageFolder(folder.relativeTo(directory).invariantSeparatorsPath, below.replace('/', '.'))
+				}
+				.toList()
+		}
+	}.sortedBy(PackageFolder::path)
+
 	/** The names of the types the package [name] holds, over every module and source set of the build. */
 	fun typesOf(name: String): Set<String> = packages[name].orEmpty()
 
 	/** The Java source roots of [module]: `src/main/java`, `src/test/java`, and so on. */
-	fun sourceRoots(module: JavaModule): List<File> = directoryOf(module).resolve("src").listFiles().orEmpty()
-		.map { it.resolve(JAVA) }
-		.filter(File::isDirectory)
-		.sortedBy(File::getPath)
+	fun sourceRoots(module: JavaModule): List<File> = sourceRoots(module, JAVA)
+
+	/** The source roots of [module] for the files written in [language], `java` or `kotlin`. */
+	private fun sourceRoots(module: JavaModule, language: String): List<File> =
+		directoryOf(module).resolve("src").listFiles().orEmpty()
+			.map { it.resolve(language) }
+			.filter(File::isDirectory)
+			.sortedBy(File::getPath)
 
 	companion object {
 		private const val JAVA = "java"
@@ -48,7 +69,7 @@ class JavaSources(
 		/** The pattern, from a module's folder, of the Java files [of] reads. */
 		const val PATTERN = "src/*/java/**/*.java"
 
-		/** The pattern, from the root project's folder, of the Kotlin files a rule names that asks what lies beside a Java file. */
+		/** The pattern, from the root project's folder, of the Kotlin files; a rule that asks for them names it. */
 		const val KOTLIN = "**/src/*/kotlin/**/*.kt"
 	}
 }

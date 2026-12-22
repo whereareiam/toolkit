@@ -16,7 +16,7 @@ class RoleFolderRuleTest {
 	fun `an api's enum lies below type, its options below config, and an exception below exception in every module`() {
 		val fixture = LayoutFixture.service(directory)
 			.java("session-api", "main", "com.example.session.type.SessionKind", "public enum SessionKind {\n\tWEB\n}\n")
-			.java("session-api", "main", "com.example.session.type.token.TokenKind", "public enum TokenKind {\n\tOPAQUE\n}\n")
+			.java("session-api", "main", "com.example.session.token.type.TokenKind", "public enum TokenKind {\n\tOPAQUE\n}\n")
 			.java("session-api", "main", "com.example.session.config.SessionOptions")
 			.java("session-api", "main", "com.example.session.exception.SessionException", thrown("SessionException", "RuntimeException"))
 			.java(
