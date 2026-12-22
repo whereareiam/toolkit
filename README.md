@@ -429,7 +429,7 @@ excuses something. Each table below is one category and its task, `verify<Catego
 | --- | --- | --- |
 | `package-size` | text | A package holds at most seven files directly |
 | `role-folder` | shape | In an API an enum lies below `type/` and a class named `…Options` below `config/`; in every module an exception lies below `exception/` |
-| `lone-package` | text | No package is made for one file, but `config`, `exception`, `model`, `type`, the build's `roleFolders`, a module's own package (the one all its main packages lie in), a package that groups others and one that mirrors a package of the module's code in another source set, as a test's does; Kotlin files count beside Java ones |
+| `lone-package` | text | No package is made for one file, but `config`, `exception`, `model`, `type`, the `roleFolders` of the build or the module, a module's own package (the one all its main packages lie in), a package that groups others and one that mirrors a package of the module's code in another source set, as a test's does; Kotlin files count beside Java ones |
 | `util-package` | shape | A package named `util` holds classes of static operations only, and no assembly has one |
 
 #### Size: `verifySize`, `shipshape-rule-size`
@@ -503,9 +503,9 @@ shipshape {
 }
 ```
 
-A module declares its own exemptions by applying the plugin as well, which gives its build file a `shipshape` block that
-takes exemptions alone. They excuse places below the module's folder, so those of a module some builds leave out are left
-out with it:
+A module says what holds below its own folder alone by applying the plugin as well, which gives its build file a
+`shipshape` block for exemptions and for `roleFolders`, the role folders that modules of one repeated layout share. What
+a module some builds leave out declares is left out with it:
 
 ```kotlin
 import me.whereareiam.toolkit.shipshape.rule.language.LanguageRules

@@ -21,8 +21,8 @@ class RuleContext(
 	 * collaborators it creates, whose parameters are collaborators and whose signature the container dictates.
 	 */
 	val wiringAnnotations: Set<String>,
-	/** The names of the build's own role folders, `entity`, which a single file may be put in as well. */
-	val roleFolders: Set<String> = emptySet(),
+	/** The role folders of each module beside the fixed ones, by the module's path: the build's own and those the module names. */
+	private val roleFolders: Map<String, Set<String>> = emptyMap(),
 	/** The languages the build's words are said in, `en_us`: the first is the source, each after it a translation. */
 	val translations: List<String> = emptyList(),
 ) {
@@ -37,6 +37,12 @@ class RuleContext(
 
 	/** The role of the module [source] lies in. */
 	fun kindOf(source: JavaSource): ArchitectureKind = kindOf(source.module)
+
+	/**
+	 * The names of the role folders [module] has beside the fixed ones, `entity`, which a single file may be put in as
+	 * well: the build's own, and those its build file or one of a folder above it names.
+	 */
+	fun roleFoldersOf(module: JavaModule): Set<String> = roleFolders[module.path].orEmpty()
 
 	/** Says whether the type of the full name [type] is one of the build's own: it lies in or below one of [packageRoots]. */
 	fun isOwn(type: String): Boolean = packageRoots.any { type.startsWith("$it.") }
