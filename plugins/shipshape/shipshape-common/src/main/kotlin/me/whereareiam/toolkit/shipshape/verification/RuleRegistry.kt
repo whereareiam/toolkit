@@ -24,6 +24,7 @@ class RuleRegistry {
 	private val categoryActions = mutableListOf<(RuleCategory) -> Unit>()
 	private val kinds = linkedMapOf<String, ExemptionKind>()
 	private val declarations = ExemptionDeclarations()
+	private val moduleDeclarations = sortedMapOf<String, ExemptionDeclarations>()
 	private val deferrals = linkedMapOf<RuleCategory, String>()
 
 	/** Adds a rule that reads the shape of the Java classes. */
@@ -49,11 +50,16 @@ class RuleRegistry {
 	 *
 	 * @throws GradleException when the kind is not registered, or [ExemptionDeclarations.declare] refuses the declaration
 	 */
-	fun declare(kind: ExemptionKind, place: String, reason: String, block: String) {
-		if (kinds[kind.method] != kind) throw GradleException("shipshape has no exemption kind ${kind.method}; register it first")
+	fun declare(kind: ExemptionKind, place: String, reason: String, block: String) =
+		registered(kind).let { declarations.declare(it, place, reason, block) }
 
-		declarations.declare(kind, place, reason, block)
-	}
+	/**
+	 * Declares [place] excused as [declare] does, for the module whose build file is [buildFile].
+	 *
+	 * @param buildFile the module's build file, by its path from the root project's folder
+	 */
+	fun declareIn(buildFile: String, kind: ExemptionKind, place: String, reason: String, block: String) =
+		registered(kind).let { moduleDeclarations.getOrPut(buildFile, ::ExemptionDeclarations).declare(it, place, reason, block) }
 
 	/**
 	 * Defers [category] for [reason].
@@ -84,6 +90,18 @@ class RuleRegistry {
 
 	/** The declarations of [kinds], by the kind's method and then by the place. */
 	fun declared(kinds: Set<ExemptionKind>): List<ExemptionDeclaration> = declarations.of(kinds)
+
+	/** What the modules declare of [kinds], a module below another's folder before it. */
+	fun declaredByModules(kinds: Set<ExemptionKind>): List<ModuleExemptions> = moduleDeclarations
+		.map { (buildFile, declared) -> ModuleExemptions(buildFile, declared.of(kinds)) }
+		.filter { it.declarations.isNotEmpty() }
+		.sortedByDescending { module -> module.buildFile.count { it == '/' } }
+
+	private fun registered(kind: ExemptionKind): ExemptionKind {
+		if (kinds[kind.method] != kind) throw GradleException("shipshape has no exemption kind ${kind.method}; register it first")
+
+		return kind
+	}
 
 	private fun add(rule: Rule) {
 		if (!ID.matches(rule.id)) throw GradleException("A rule's id is written as wildcard-import, not '${rule.id}'")

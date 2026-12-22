@@ -18,7 +18,9 @@ its plugin marker; a plugin made of several modules keeps them below its folder:
   project's names. A rule is known by its id alone, its name in lower case with hyphens, and lies in a
   `RuleCategory`; each category is one task (`verifyImports`), part of `check`, which runs whatever its rules read,
   and the Java's shape is parsed once per build (`ParsedSources`); a category with a rule of the compiled classes
-  (`ClassRule`) waits for the source sets it reads to compile, and reads them with `linkage`. A built-in subject's object names its category
+  (`ClassRule`) waits for the source sets it reads to compile, and reads them with `linkage`. The root project's
+  tasks hold the whole build; applied to a module, the plugin only gives its build file a block for the exemptions
+  below its folder (`ModuleShipshapeExtension`). A built-in subject's object names its category
   (`ImportRules.CATEGORY`); another plugin joins it or brings its own. The plugin is a family: `shipshape-api` holds what a rule is and reads and what other plugins build on,
   `shipshape-common` the engine (parsing, tasks, registry) and in its test fixtures the `LayoutFixture` rule tests
   use, `shipshape-rule/rule-<subject>` one subject's rules each, registered by its `<Subject>Rules` object through

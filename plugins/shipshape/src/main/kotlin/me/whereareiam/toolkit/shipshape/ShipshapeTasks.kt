@@ -42,6 +42,7 @@ internal class ShipshapeTasks(
 	private fun register(category: RuleCategory) {
 		val task = project.tasks.register(category.taskName, VerifyCategory::class.java) {
 			val rules = project.provider { extension.registry.rulesOf(category) }
+			val kinds = rules.map { it.flatMap(Rule::exemptions).toSet() }
 
 			group = LifecycleBasePlugin.VERIFICATION_GROUP
 			description = category.description
@@ -54,7 +55,8 @@ internal class ShipshapeTasks(
 			roleFolders.set(extension.roleFolders)
 			translations.set(extension.translations)
 			conventionPlugins.set(extension.conventionPlugins)
-			exemptions.set(rules.map { extension.registry.declared(it.flatMap(Rule::exemptions).toSet()) })
+			exemptions.set(kinds.map(extension.registry::declared))
+			moduleExemptions.set(kinds.map(extension.registry::declaredByModules))
 			buildFile.set(project.buildFile.relativeTo(project.rootDir).invariantSeparatorsPath)
 			javaRelease.set(extension.javaRelease)
 			parser.set(Runtime.version().feature())

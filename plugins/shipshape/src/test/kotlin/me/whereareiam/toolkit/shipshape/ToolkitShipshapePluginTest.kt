@@ -99,11 +99,9 @@ class ToolkitShipshapePluginTest {
 
 	@Test
 	fun `a declared place is excused, and a declaration that excuses nothing fails the build`() {
-		val catching = SESSIONS.replace("return List.of();", "try {\n\t\t\treturn List.of();\n\t\t} catch (RuntimeException failure) {\n" +
-			"\t\t\treturn List.of();\n\t\t}")
 		val excused = "import me.whereareiam.toolkit.shipshape.rule.language.LanguageRules\n\n$ROOT\nshipshape {\n" +
 			"\texempt(LanguageRules.CATCHES_EVERYTHING, \"com.example.session.Sessions\", \"A listing must answer\")\n}\n"
-		val build = ShipshapeBuild.service(directory, excused).write("$COMMON/Sessions.java", catching)
+		val build = ShipshapeBuild.service(directory, excused).write("$COMMON/Sessions.java", CATCHING)
 
 		assertThat(build.build("verifyLanguage").task(":verifyLanguage")?.outcome).isEqualTo(TaskOutcome.SUCCESS)
 
@@ -181,12 +179,42 @@ class ToolkitShipshapePluginTest {
 	}
 
 	@Test
-	fun `shipshape holds a whole build, and so is applied to its root project alone`() {
+	fun `a module excuses a place below its own folder, and a declaration that excuses nothing is named in its build file`() {
+		val build = ShipshapeBuild.service(directory)
+			.write("session-common/build.gradle.kts", exempting("com.example.session.Sessions"))
+			.write("$COMMON/Sessions.java", CATCHING)
+
+		assertThat(build.build("verifyLanguage", "--configuration-cache").task(":verifyLanguage")?.outcome).isEqualTo(TaskOutcome.SUCCESS)
+
+		build.write("$COMMON/Sessions.java", SESSIONS)
+
+		val refused = build.fail("verifyLanguage", "--configuration-cache")
+		assertThat(refused.output).contains("Reusing configuration cache.").contains(
+			" - unused-exemption session-common/build.gradle.kts declares catchesEverything(\"com.example.session.Sessions\") in " +
+				"shipshape, and nothing there needs it; remove the declaration",
+		)
+	}
+
+	@Test
+	fun `a module excuses nothing outside its own folder`() {
+		val build = ShipshapeBuild.service(directory)
+			.write("session-api/build.gradle.kts", exempting("com.example.session.Sessions"))
+			.write("$COMMON/Sessions.java", CATCHING)
+
+		assertThat(build.fail("verifyLanguage").output).contains(
+			" - broad-catch $COMMON/Sessions.java:",
+			" - unused-exemption session-api/build.gradle.kts declares catchesEverything(\"com.example.session.Sessions\")",
+		)
+	}
+
+	@Test
+	fun `a module declares exemptions only in a build shipshape holds`() {
 		val build = ShipshapeBuild.service(directory, "")
 			.write("session-api/build.gradle.kts", "plugins {\n\tid(\"me.whereareiam.toolkit.shipshape\")\n}\n")
 
-		assertThat(build.fail("help").output)
-			.contains("me.whereareiam.toolkit.shipshape is applied to the root project, which holds every module; :session-api is none")
+		assertThat(build.fail("help").output).contains(
+			"me.whereareiam.toolkit.shipshape holds a build from its root project; apply it there, before :session-api declares exemptions",
+		)
 	}
 
 	@Test
@@ -223,6 +251,11 @@ class ToolkitShipshapePluginTest {
 			.contains("shipshape already has a rule wildcard-import: " +
 				"me.whereareiam.toolkit.shipshape.rule.imports.WildcardImportRule")
 	}
+
+	/** A module's build file that excuses [type] from catching everything. */
+	private fun exempting(type: String): String = "import me.whereareiam.toolkit.shipshape.rule.language.LanguageRules\n\n" +
+		"plugins {\n\tid(\"me.whereareiam.toolkit.shipshape\")\n}\n\n" +
+		"shipshape {\n\texempt(LanguageRules.CATCHES_EVERYTHING, \"$type\", \"A listing must answer\")\n}\n"
 
 	private fun manager(type: String): String = "package com.example.session;\n\n/**\n * Manages.\n */\npublic interface $type {\n}\n"
 
@@ -406,6 +439,12 @@ class ToolkitShipshapePluginTest {
 					}
 				}
 			""".trimIndent(),
+		)
+
+		/** [SESSIONS] with a listing that catches everything. */
+		val CATCHING = SESSIONS.replace(
+			"return List.of();",
+			"try {\n\t\t\treturn List.of();\n\t\t} catch (RuntimeException failure) {\n\t\t\treturn List.of();\n\t\t}",
 		)
 	}
 }

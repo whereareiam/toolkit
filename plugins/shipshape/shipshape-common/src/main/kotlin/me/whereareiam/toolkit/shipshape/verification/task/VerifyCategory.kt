@@ -11,10 +11,13 @@ import me.whereareiam.toolkit.shipshape.api.SourceRule
 import me.whereareiam.toolkit.shipshape.api.buildfile.BuildFile
 import me.whereareiam.toolkit.shipshape.api.exemption.DeclaredExemptions
 import me.whereareiam.toolkit.shipshape.api.exemption.ExemptionDeclaration
+import me.whereareiam.toolkit.shipshape.api.exemption.ExemptionKind
 import me.whereareiam.toolkit.shipshape.api.java.JavaModule
 import me.whereareiam.toolkit.shipshape.api.java.JavaSources
 import me.whereareiam.toolkit.shipshape.api.report.Breach
 import me.whereareiam.toolkit.shipshape.api.report.BreachReport
+import me.whereareiam.toolkit.shipshape.api.report.Finding
+import me.whereareiam.toolkit.shipshape.verification.ModuleExemptions
 import org.gradle.api.DefaultTask
 import org.gradle.api.GradleException
 import org.gradle.api.file.ConfigurableFileCollection
@@ -38,8 +41,8 @@ import org.gradle.work.DisableCachingByDefault
 
 /**
  * Holds the build to the rules of one category: each rule reads what it reads, the Java's shape, its compiled classes,
- * its text or the build files, and the breaches are held against what the root build file excuses of the kinds the rules read. The rest
- * fails the build or warns, as each rule's enforcement says, and the task writes its report.
+ * its text or the build files, and the breaches are held against what the build files excuse of the kinds the rules read. The rest fails
+ * the build or warns, as each rule's enforcement says, and the task writes its report.
  */
 @DisableCachingByDefault(because = "Reading the sources is as fast as fetching a result")
 abstract class VerifyCategory : DefaultTask() {
@@ -83,6 +86,10 @@ abstract class VerifyCategory : DefaultTask() {
 	/** What the root build file declares of the exemption kinds the rules read. */
 	@get:Input
 	abstract val exemptions: ListProperty<ExemptionDeclaration>
+
+	/** What the modules' own build files declare of those kinds, a module below another's folder before it. */
+	@get:Input
+	abstract val moduleExemptions: ListProperty<ModuleExemptions>
 
 	/** The root build file by its path from the root project's folder, where an exemption that excuses nothing is placed. */
 	@get:Input
@@ -138,13 +145,26 @@ abstract class VerifyCategory : DefaultTask() {
 			source(rules.filterIsInstance<SourceRule>(), context) +
 			build(rules.filterIsInstance<BuildRule>(), context)
 		val kinds = rules.flatMap(Rule::exemptions).toSet()
-		val findings = DeclaredExemptions(exemptions.get(), buildFile.get()).excuse(found, kinds)
+		val findings = excuse(found, kinds)
 
 		val breaches = BreachReport(findings)
 		val deferred = deferral.orNull
 		if (deferred != null) return breaches.concludeDeferred(name, category.get().id, report.get().asFile, logger, deferred)
 
 		breaches.conclude(name, report.get().asFile, logger, "The rules of ${category.get()} were violated")
+	}
+
+	/** Takes out what the modules excuse, each below its folder, and then what the root build file does. */
+	private fun excuse(found: List<Pair<Rule, Breach>>, kinds: Set<ExemptionKind>): List<Finding> {
+		var remaining = found
+		val unused = moduleExemptions.get().flatMap { module ->
+			val (excused, others) = remaining.partition { (_, breach) -> module.excuses(breach) }
+			remaining = others
+
+			module.unused(excused, kinds)
+		}
+
+		return DeclaredExemptions(exemptions.get(), buildFile.get()).excuse(remaining, kinds) + unused
 	}
 
 	private fun shape(rules: List<ShapeRule>, context: RuleContext): List<Pair<Rule, Breach>> {
