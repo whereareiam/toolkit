@@ -25,7 +25,7 @@ internal class TestNameRule : SourceRule {
 
 	override val enforcement = Enforcement.FAILS
 
-	override val reads = setOf("**/src/*/kotlin/**/*.kt")
+	override val reads = setOf(JavaSources.KOTLIN)
 
 	override fun check(sources: JavaSources, context: RuleContext): List<Breach> = sources.modules.flatMap { module ->
 		val files = sources.of(module)
@@ -67,11 +67,8 @@ internal class TestNameRule : SourceRule {
 		if (integration) add(source.typeName.removeSuffix(INTEGRATION_TEST))
 		if (named) add(source.typeName.removeSuffix(TEST))
 	}.filter(String::isNotEmpty).filter { name ->
-		source.sourceSets.filterNot(::holdsTests).any { source.hasSibling(it, name) }
+		source.codeSourceSets.any { source.hasSibling(it, name) }
 	}
-
-	/** Says whether the source set [name] holds tests or what they share: `test`, `testFixtures`, `dockerTest`. */
-	private fun holdsTests(name: String): Boolean = name.startsWith(JavaSource.TEST) || name.endsWith(TEST)
 
 	private companion object {
 		const val TEST = "Test"

@@ -47,5 +47,8 @@ class JavaSources(
 
 		/** The pattern, from a module's folder, of the Java files [of] reads. */
 		const val PATTERN = "src/*/java/**/*.java"
+
+		/** The pattern, from the root project's folder, of the Kotlin files a rule names that asks what lies beside a Java file. */
+		const val KOTLIN = "**/src/*/kotlin/**/*.kt"
 	}
 }

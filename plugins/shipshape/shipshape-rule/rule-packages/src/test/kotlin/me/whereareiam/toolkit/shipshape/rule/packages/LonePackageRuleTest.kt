@@ -70,6 +70,37 @@ class LonePackageRuleTest {
 	}
 
 	@Test
+	fun `a file written in Kotlin beside or below a Java file counts`() {
+		val kotlin = "session-common/src/main/kotlin/com/example/session"
+		val fixture = LayoutFixture.service(directory)
+			.java("session-common", "main", "com.example.session.DefaultSessionService")
+			.java("session-common", "main", "com.example.session.view.SessionController")
+			.file("$kotlin/view/SessionPanel.kt", "package com.example.session.view\n")
+			.java("session-common", "main", "com.example.session.page.SessionPages")
+			.file("$kotlin/page/list/SessionList.kt", "package com.example.session.page.list\n")
+
+		assertThat(fixture.breaches(rule)).isEmpty()
+	}
+
+	@Test
+	fun `the one test of a package another source set of code has mirrors it, and one only test fixtures have is held`() {
+		val fixture = LayoutFixture.service(directory)
+			.java("session-common", "main", "com.example.session.DefaultSessionService")
+			.java("session-common", "generator", "com.example.session.generator.TokenGenerator")
+			.java("session-common", "generator", "com.example.session.generator.TokenPins")
+			.java("session-common", "test", "com.example.session.generator.TokenGeneratorTest")
+			.java("session-common", "test", "com.example.session.fake.FakeSessionStoreTest")
+			.java("session-common", "testFixtures", "com.example.session.fake.FakeSessionStore")
+
+		assertThat(fixture.breaches(rule)).containsExactlyInAnyOrder(
+			"lone-package session-common/src/test/java/com/example/session/fake is a package made for FakeSessionStoreTest alone; put " +
+				"the file where it belongs, a package is made for two or more",
+			"lone-package session-common/src/testFixtures/java/com/example/session/fake is a package made for FakeSessionStore alone; " +
+				"put the file where it belongs, a package is made for two or more",
+		)
+	}
+
+	@Test
 	fun `the one test of a package that main code has mirrors it, and a package only tests have is held`() {
 		val fixture = LayoutFixture.service(directory)
 			.java("session-common", "main", "com.example.session.token.OpaqueTokens")

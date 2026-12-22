@@ -74,11 +74,36 @@ class JavaSource(
 			.sorted()
 
 	/**
+	 * The source sets of [sourceSets] that hold code rather than tests: `main`, or another such as the `generator` a
+	 * build runs to write data, but not `test`, `testFixtures` or a suite of tests such as `dockerTest`.
+	 */
+	val codeSourceSets: List<String>
+		get() = sourceSets.filterNot { it.startsWith(TEST) || it.endsWith(SUITE) }
+
+	/**
 	 * Says whether the source set [sourceSet] of the file's module holds a file of [packageName] named after [type],
 	 * written in Java or in Kotlin.
 	 */
-	fun hasSibling(sourceSet: String, type: String): Boolean = EXTENSIONS.any { (language, extension) ->
-		sourceRoot.parentFile.parentFile.resolve("$sourceSet/$language/${packageName.replace('.', '/')}/$type.$extension").isFile
+	fun hasSibling(sourceSet: String, type: String): Boolean = type in typesBeside(sourceSet)
+
+	/**
+	 * The names of the files directly in [packageName] in the source set [sourceSet] of the file's module, written in
+	 * Java or in Kotlin, this file's among them where it lies there. A rule that asks reads [JavaSources.KOTLIN] too.
+	 */
+	fun typesBeside(sourceSet: String): Set<String> = packageFolders(sourceSet).flatMap { (folder, extension) ->
+		folder.listFiles().orEmpty().filter { it.isFile && it.extension == extension }.map(File::nameWithoutExtension)
+	}.toSet()
+
+	/** Says whether a package below [packageName] holds a file in the file's own source set, written in Java or in Kotlin. */
+	fun groupsPackages(): Boolean = packageFolders(sourceSet).any { (folder, extension) ->
+		folder.listFiles().orEmpty().filter(File::isDirectory).any { below ->
+			below.walkTopDown().any { it.isFile && it.extension == extension }
+		}
+	}
+
+	/** The folders of [packageName] in the source set [sourceSet], one per language, each with the ending of its files. */
+	private fun packageFolders(sourceSet: String): Map<File, String> = EXTENSIONS.entries.associate { (language, extension) ->
+		sourceRoot.parentFile.parentFile.resolve("$sourceSet/$language/${packageName.replace('.', '/')}") to extension
 	}
 
 	/**
@@ -117,6 +142,9 @@ class JavaSource(
 
 		/** The source set of the tests of a module. */
 		const val TEST = "test"
+
+		/** What the name of a source set that is a suite of tests ends in, `dockerTest`. */
+		private const val SUITE = "Test"
 
 		/** What the name of a mapper ends in. */
 		const val MAPPER = "Mapper"
