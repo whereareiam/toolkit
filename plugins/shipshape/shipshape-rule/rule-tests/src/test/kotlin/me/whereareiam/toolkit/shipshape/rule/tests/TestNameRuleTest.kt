@@ -111,6 +111,19 @@ class TestNameRuleTest {
 		)
 	}
 
+	@Test
+	fun `a test in Java may name a class written in Kotlin`() {
+		val fixture = LayoutFixture.service(directory)
+			.java(COMMON, "main", "com.example.session.DefaultSessionService")
+			.file("$COMMON/src/main/kotlin/com/example/session/SessionView.kt", "package com.example.session\n\nclass SessionView\n")
+			.java(COMMON, "test", "com.example.session.SessionViewTest", test("SessionViewTest"))
+			.java(COMMON, "test", "com.example.session.SessionPanelTest", test("SessionPanelTest"))
+
+		assertThat(fixture.breaches(rule)).containsExactly(
+			"test-name $COMMON/$TESTS/SessionPanelTest.java is named after no class of com.example.session in :session-common",
+		)
+	}
+
 	/** A class with one test. */
 	private fun test(type: String): String = "import org.junit.jupiter.api.Test;\n\nclass $type {\n\t@Test\n\tvoid works() {\n\t}\n}\n"
 
