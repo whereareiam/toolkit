@@ -8,6 +8,7 @@ import org.gradle.api.GradleException
 import org.gradle.api.Plugin
 import org.gradle.api.Project
 import org.gradle.language.base.plugins.LifecycleBasePlugin
+import javax.tools.ToolProvider
 
 /**
  * Holds a build's Java and build files to the general rules of the standard: a task for each category of
@@ -21,6 +22,7 @@ class ToolkitShipshapePlugin : Plugin<Project> {
 	}
 
 	private fun applyToBuild(project: Project) {
+		requireCompiler()
 		project.pluginManager.apply(LifecycleBasePlugin::class.java)
 
 		val extension = project.objects.newInstance(DefaultShipshapeExtension::class.java)
@@ -28,6 +30,16 @@ class ToolkitShipshapePlugin : Plugin<Project> {
 		extension.packageRoots.convention(project.provider { setOf(project.group.toString()) - "" })
 		BuiltInRules.registerWith(extension)
 		ShipshapeTasks(project, extension).register()
+	}
+
+	/** Fails where Gradle runs on no JDK: the rules of a class's shape are written against its compiler and do not even load. */
+	private fun requireCompiler() {
+		if (ToolProvider.getSystemJavaCompiler() != null) return
+
+		throw GradleException(
+			"Shipshape cannot check the code: Gradle runs on a Java ${Runtime.version().feature()} runtime without the compiler, " +
+				"which parses it. Run Gradle on a JDK.",
+		)
 	}
 
 	private fun applyToModule(project: Project) {

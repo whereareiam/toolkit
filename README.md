@@ -340,7 +340,7 @@ is a task of its own, part of `check`: `verifyImports` runs the rules of `import
 
 | A rule reads | As |
 | --- | --- |
-| The shape of the Java classes (`ShapeRule`) | Parsed by the JDK that runs Gradle, once per build however many tasks read it; nothing is compiled |
+| The shape of the Java classes (`ShapeRule`) | Parsed by the JDK that runs Gradle, once per build however many tasks read it; nothing is compiled, and the task fails where that JDK cannot parse a file ([Settings](#settings)) |
 | The compiled Java classes (`ClassRule`) | The class files the Java compiler wrote for the source sets the rule reads (`main` unless it says otherwise), with what they were compiled against; the task waits for them to compile |
 | The Java sources as text (`SourceRule`) | The files below each module's `src/*/java` |
 | The build files (`BuildRule`) | Every `build.gradle.kts`, of the root, the modules and included builds, as text, and every `settings.gradle.kts` where the rule names it in its `scripts` |
@@ -385,14 +385,24 @@ shipshape {
     translations.addAll("en_us", "de_de", "ru_ru")
     // Id namespaces of the build's own convention plugins; an id of one word always is one.
     conventionPlugins.add("com.example.convention")
-    // The language level of the sources; the parser reads them at it.
+    // The language level of the sources; the parser reads them at it, and Gradle has to run on a JDK that knows it.
     javaRelease = 21
 }
 ```
 
 The shape of the classes is parsed with the JDK that runs Gradle. Without `javaRelease` it reads the sources at
-that JDK's level; with it, a JDK older than `javaRelease`, or a runtime without the compiler, makes each task with
-rules of the shape say so and hold none of them; its other rules still run. A file with a syntax error is left to the compiler.
+that JDK's level. A task with rules of the shape fails where that JDK cannot parse every file, whether or not its
+category is deferred, and judges no breach and no exemption:
+
+- The JDK is older than `javaRelease`. Run Gradle on that release or a newer one; the Java toolchain that compiles the
+  modules does not count.
+- A file has a syntax error, or uses syntax newer than the level it is read at. The task names the file and the line.
+
+```text
+verifySize cannot check the code: Gradle runs on Java 21, which cannot parse Java 25. Run Gradle on a JDK 25 or newer.
+```
+
+The plugin cannot be applied at all where Gradle runs on a runtime without the compiler; run it on a JDK.
 
 Every task fails when `packageRoots` is empty, which it is only where neither it nor the root project's group is set.
 
