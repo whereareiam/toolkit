@@ -14,10 +14,12 @@ import me.whereareiam.toolkit.shipshape.api.java.JavaModule
 import me.whereareiam.toolkit.shipshape.api.java.JavaSources
 import me.whereareiam.toolkit.shipshape.verification.DefaultShipshapeExtension
 import me.whereareiam.toolkit.shipshape.verification.task.CompiledSourceSet
+import me.whereareiam.toolkit.shipshape.verification.task.ListClassPath
 import me.whereareiam.toolkit.shipshape.verification.task.ParsedSources
 import me.whereareiam.toolkit.shipshape.verification.task.VerifyCategory
 import org.gradle.api.Project
 import org.gradle.api.file.FileCollection
+import org.gradle.api.plugins.JavaBasePlugin
 import org.gradle.api.provider.Provider
 import org.gradle.api.tasks.SourceSet
 import org.gradle.api.tasks.SourceSetContainer
@@ -27,7 +29,8 @@ import org.gradle.language.base.plugins.LifecycleBasePlugin
 /**
  * Registers a task on the root project for every category a rule lies in, `verifyImports` for `imports`, as the
  * category appears, and makes each a part of `check`. Every task reads the Java's shape from one parse of the build,
- * and a task whose category has class rules waits for the source sets they read to compile.
+ * and a task whose category has class rules waits for the source sets they read to compile, and for each module to list
+ * what its own were compiled against.
  */
 internal class ShipshapeTasks(
 	private val project: Project,
@@ -38,7 +41,25 @@ internal class ShipshapeTasks(
 			parameters.javaRelease.set(extension.javaRelease)
 		}
 
-	fun register() = extension.registry.eachCategory(::register)
+	fun register() {
+		project.allprojects.forEach(::registerClassPathLists)
+		extension.registry.eachCategory(::register)
+	}
+
+	/** Registers a task on [module] for each of its source sets, which lists what the source set is compiled against. */
+	private fun registerClassPathLists(module: Project) {
+		module.plugins.withType(JavaBasePlugin::class.java) {
+			module.extensions.getByType(SourceSetContainer::class.java).all {
+				val sourceSet = this
+
+				module.tasks.register(classPathTaskName(sourceSet), ListClassPath::class.java) {
+					description = "Lists what the source set ${sourceSet.name} is compiled against, for the rules of the compiled classes."
+					classPath.set(sourceSet.compileClasspath.elements.map { files -> files.map { it.asFile.absolutePath } })
+					list.set(module.layout.buildDirectory.file("shipshape/${sourceSet.name}-class-path.txt"))
+				}
+			}
+		}
+	}
 
 	private fun register(category: RuleCategory) {
 		val task = project.tasks.register(category.taskName, VerifyCategory::class.java) {
@@ -98,19 +119,23 @@ internal class ShipshapeTasks(
 		}
 	}
 
-	/** [sourceSet] of [module] as its compiler writes it. */
+	/** [sourceSet] of [module] as its compiler writes it, with what the module lists of its class path. */
 	private fun compiled(module: Project, sourceSet: SourceSet): CompiledSourceSet {
 		val compiler = module.tasks.named(sourceSet.compileJavaTaskName, JavaCompile::class.java).flatMap(JavaCompile::getJavaCompiler)
+		val compiledAgainst = module.tasks.named(classPathTaskName(sourceSet), ListClassPath::class.java).flatMap(ListClassPath::files)
 
 		return project.objects.newInstance(CompiledSourceSet::class.java).apply {
 			this.module.set(module.path)
 			this.sourceSet.set(sourceSet.name)
 			classes.from(sourceSet.java.classesDirectory)
-			classPath.from(sourceSet.compileClasspath)
+			classPath.from(compiledAgainst)
 			javaHome.set(compiler.map { it.metadata.installationPath })
 			javaVersion.set(compiler.map { it.metadata.languageVersion.asInt() })
 		}
 	}
+
+	/** The name of the task that lists the class path of [sourceSet]: `listClassPath`, or `listTestClassPath` for `test`. */
+	private fun classPathTaskName(sourceSet: SourceSet): String = sourceSet.getTaskName("list", "classPath")
 
 	/** Every build file of the build of the scripts its build rules read. */
 	private fun buildFiles(rules: List<Rule>): FileCollection =

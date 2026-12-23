@@ -171,6 +171,28 @@ class ToolkitShipshapePluginTest {
 	}
 
 	@Test
+	fun `a class rule knows the types a class was compiled against where modules build in parallel and one compiles nothing`() {
+		val build = ShipshapeBuild.service(directory)
+		build.write("settings.gradle.kts", build.read("settings.gradle.kts") + "\ninclude(\":session-bundle\")\n")
+			.write("session-api/build.gradle.kts", "plugins {\n\t`java-library`\n}\n")
+			.write("session-common/build.gradle.kts", DEPENDS_ON_API)
+			.write("session-bundle/build.gradle.kts", DEPENDS_ON_API)
+			.write("$API/type/SessionKind.java", "package com.example.session.type;\n\npublic enum SessionKind {\n\tWEB\n}\n")
+			.write("$API/PlayerHit.java", "package com.example.session;\n\npublic record PlayerHit(String name) {\n}\n")
+			.write("$COMMON/SessionWords.java", WORDS)
+
+		val refused = build.fail("verifyTypes", "--parallel")
+
+		assertThat(refused.task(":session-bundle:compileJava")?.outcome).isEqualTo(TaskOutcome.NO_SOURCE)
+		assertThat(refused.output).contains("The rules of types were violated:\n - enum-name-word $COMMON/SessionWords.java:9 ")
+
+		build.write("$COMMON/SessionWords.java", WORDS.replace("kind.name().toLowerCase(Locale.ROOT)", "kind.toString()"))
+
+		assertThat(build.build("verifyTypes", "--parallel").task(":verifyTypes")?.outcome).isEqualTo(TaskOutcome.SUCCESS)
+		assertThat(build.build("verifyTypes", "--parallel").task(":verifyTypes")?.outcome).isEqualTo(TaskOutcome.UP_TO_DATE)
+	}
+
+	@Test
 	fun `a build that names no package root of its own is told to`() {
 		val build = ShipshapeBuild.service(directory, "plugins {\n\tid(\"me.whereareiam.toolkit.shipshape\")\n}\n")
 
@@ -287,6 +309,9 @@ class ToolkitShipshapePluginTest {
 		const val KIND = "package com.example.session;\n\n/**\n * Where a session is held.\n */\npublic enum SessionKind {\n\tWEB\n}\n"
 
 		val REPORTS = CATEGORIES.map { "build/verify-$it/report.txt" }
+
+		/** The build file of a module that Gradle's Java plugin compiles against the API. */
+		const val DEPENDS_ON_API = "plugins {\n\t`java-library`\n}\n\ndependencies {\n\timplementation(project(\":session-api\"))\n}\n"
 
 		const val STORE = "package com.example.session.store;\n\n/**\n * Holds sessions.\n */\npublic interface SessionStore {\n}\n"
 
