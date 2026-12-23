@@ -9,6 +9,7 @@ import org.gradle.testkit.runner.TaskOutcome
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Path
+import java.util.spi.ToolProvider
 
 class ToolkitShipshapePluginTest {
 	@TempDir
@@ -111,6 +112,43 @@ class ToolkitShipshapePluginTest {
 			" - unused-exemption build.gradle.kts declares catchesEverything(\"com.example.session.Sessions\") in shipshape, and nothing " +
 				"there needs it; remove the declaration",
 		)
+	}
+
+	@Test
+	fun `code newer than the JDK that runs Gradle fails each task that parses it, and none calls an exemption unused`() {
+		val running = Runtime.version().feature()
+		val newer = "import me.whereareiam.toolkit.shipshape.rule.flow.FlowRules\n" +
+			"import me.whereareiam.toolkit.shipshape.rule.language.LanguageRules\n\n$ROOT\nshipshape {\n" +
+			"\tjavaRelease = ${running + 1}\n\tdefer(FlowRules.CATEGORY, \"Sessions branches too much\")\n" +
+			"\texempt(LanguageRules.FORCED_STATIC, \"com.example.session.Sessions.all\", \"A listing is shared\")\n}\n"
+
+		val result = ShipshapeBuild.service(directory, newer).fail("check", "--continue")
+
+		assertThat(PARSING.map { result.task(it)?.outcome }).containsOnly(TaskOutcome.FAILED)
+		assertThat((TASKS - PARSING.toSet()).map { result.task(it)?.outcome }).containsOnly(TaskOutcome.SUCCESS)
+		assertThat(result.output).contains(
+			"verifyLanguage cannot check the code: Gradle runs on Java $running, which cannot parse Java ${running + 1}. " +
+				"Run Gradle on a JDK ${running + 1} or newer.",
+		).doesNotContain("unused-exemption")
+	}
+
+	@Test
+	fun `a runtime without the compiler is refused as the plugin is applied, and a JDK is asked for`() {
+		val build = ShipshapeBuild.service(directory.resolve("build"))
+		val runtime = runtimeWithoutCompiler()
+
+		assertThat(build.fail("check", "-Dorg.gradle.java.home=$runtime").output)
+			.contains("Shipshape cannot check the code: Gradle runs on a Java ")
+			.contains(" runtime without the compiler, which parses it. Run Gradle on a JDK.")
+	}
+
+	@Test
+	fun `a file the parser does not understand fails the task with its place`() {
+		val build = ShipshapeBuild.service(directory)
+			.write("$COMMON/Sessions.java", "package com.example.session;\n\nclass Sessions {\n\tvoid open( {\n}\n")
+
+		assertThat(build.fail("verifySize").output)
+			.contains("verifySize cannot check the code: The parser of Java ", "\n - $COMMON/Sessions.java:4 ")
 	}
 
 	@Test
@@ -299,12 +337,27 @@ class ToolkitShipshapePluginTest {
 
 	private fun manager(type: String): String = "package com.example.session;\n\n/**\n * Manages.\n */\npublic interface $type {\n}\n"
 
+	/** A Java runtime Gradle runs on, cut out of the JDK that runs the tests with the modules Gradle needs and no compiler. */
+	private fun runtimeWithoutCompiler(): Path {
+		val runtime = directory.resolve("runtime")
+		val linked = ToolProvider.findFirst("jlink").orElseThrow()
+			.run(System.out, System.err, "--add-modules", "java.se,jdk.unsupported,jdk.zipfs", "--output", runtime.toString())
+		assertThat(linked).isZero()
+
+		return runtime
+	}
+
 	private companion object {
 		val CATEGORIES = listOf(
 			"buildfile", "documentation", "flow", "format", "imports", "language", "lombok", "models", "packages", "size", "tests",
 			"translations", "types",
 		)
 		val TASKS = CATEGORIES.map { ":verify" + it.replaceFirstChar(Char::uppercaseChar) }
+
+		/** The tasks whose categories have rules of the classes' shape, which the JDK that runs Gradle parses. */
+		val PARSING = listOf("flow", "format", "language", "lombok", "models", "packages", "size", "types")
+			.map { ":verify" + it.replaceFirstChar(Char::uppercaseChar) }
+
 		const val ARCHITECTURE = "me.whereareiam.toolkit.architecture"
 		const val KIND = "package com.example.session;\n\n/**\n * Where a session is held.\n */\npublic enum SessionKind {\n\tWEB\n}\n"
 

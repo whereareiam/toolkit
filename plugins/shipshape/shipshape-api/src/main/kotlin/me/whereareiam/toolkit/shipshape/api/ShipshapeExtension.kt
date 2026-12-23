@@ -61,9 +61,9 @@ interface ShipshapeExtension {
 	val conventionPlugins: SetProperty<String>
 
 	/**
-	 * The language level the Java sources are written in. The shape of the classes is parsed at that level, and no rule
-	 * of the shape is held, with a warning, where Gradle runs on an older JDK. Without it the sources are read at the
-	 * level of the JDK that runs Gradle.
+	 * The language level the Java sources are written in. The shape of the classes is parsed at that level, so
+	 * Gradle has to run on a JDK of that release or a newer one: on an older one each task with rules of the shape fails.
+	 * Without it the sources are read at the level of the JDK that runs Gradle.
 	 */
 	val javaRelease: Property<Int>
 

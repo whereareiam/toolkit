@@ -14,6 +14,7 @@ import me.whereareiam.toolkit.shipshape.api.exemption.ExemptionDeclaration
 import me.whereareiam.toolkit.shipshape.api.exemption.ExemptionKind
 import me.whereareiam.toolkit.shipshape.api.java.JavaModule
 import me.whereareiam.toolkit.shipshape.api.java.JavaSources
+import me.whereareiam.toolkit.shipshape.api.java.ParsedSource
 import me.whereareiam.toolkit.shipshape.api.report.Breach
 import me.whereareiam.toolkit.shipshape.api.report.BreachReport
 import me.whereareiam.toolkit.shipshape.api.report.Finding
@@ -42,7 +43,8 @@ import org.gradle.work.DisableCachingByDefault
 /**
  * Holds the build to the rules of one category: each rule reads what it reads, the Java's shape, its compiled classes,
  * its text or the build files, and the breaches are held against what the build files excuse of the kinds the rules read. The rest fails
- * the build or warns, as each rule's enforcement says, and the task writes its report.
+ * the build or warns, as each rule's enforcement says, and the task writes its report. Where the Java that runs Gradle
+ * cannot parse the sources, the task fails before any breach or exemption is judged, a deferred category's too.
  */
 @DisableCachingByDefault(because = "Reading the sources is as fast as fetching a result")
 abstract class VerifyCategory : DefaultTask() {
@@ -170,17 +172,14 @@ abstract class VerifyCategory : DefaultTask() {
 	private fun shape(rules: List<ShapeRule>, context: RuleContext): List<Pair<Rule, Breach>> {
 		if (rules.isEmpty()) return emptyList()
 
-		val parsing = parsedSources.get()
-		val obstacle = parsing.obstacle
-		if (obstacle != null) {
-			logger.warn(
-				"$name reads no shape of a class: Gradle runs on Java ${parser.get()}, which $obstacle. " +
-					"Run Gradle on a JDK that can to have the shape of the classes read.",
-			)
-			return emptyList()
-		}
+		return parsed().flatMap { file -> rules.flatMap { rule -> rule.check(file, context).map { rule to it } } }
+	}
 
-		return parsing.of(javaSources()).flatMap { file -> rules.flatMap { rule -> rule.check(file, context).map { rule to it } } }
+	/** The Java sources as the parser reads them; the task fails when it cannot, rather than pass rules that read nothing. */
+	private fun parsed(): List<ParsedSource> = try {
+		parsedSources.get().of(javaSources())
+	} catch (unread: GradleException) {
+		throw GradleException("$name cannot check the code: ${unread.message}", unread)
 	}
 
 	private fun classes(rules: List<ClassRule>, context: RuleContext): List<Pair<Rule, Breach>> {

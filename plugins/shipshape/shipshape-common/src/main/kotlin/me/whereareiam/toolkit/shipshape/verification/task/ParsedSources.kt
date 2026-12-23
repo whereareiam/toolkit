@@ -20,13 +20,11 @@ abstract class ParsedSources : BuildService<ParsedSources.Parameters> {
 	private val parser = JdkParser(parameters.javaRelease.orNull)
 	private var parsed: List<ParsedSource>? = null
 
-	/** Why the JDK that runs Gradle cannot parse the sources, or `null` when it can. */
-	val obstacle: String?
-		get() = parser.obstacle
-
 	/**
-	 * Every file of [sources] the parser reads without an error. Every task of one build hands the same sources, so the
-	 * first call parses them and every later call is answered from it.
+	 * Every file of [sources] as the parser reads it. Every task of one build hands the same sources, so the first call
+	 * parses them and every later call is answered from it.
+	 *
+	 * @throws org.gradle.api.GradleException when a file cannot be parsed, for every call alike
 	 */
 	@Synchronized
 	fun of(sources: JavaSources): List<ParsedSource> = parsed ?: parser.parse(sources.all).also { parsed = it }
