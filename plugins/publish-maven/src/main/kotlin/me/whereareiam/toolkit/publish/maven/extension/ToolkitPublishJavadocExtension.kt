@@ -6,6 +6,8 @@ abstract class ToolkitPublishJavadocExtension {
 
     abstract val doclint: Property<Boolean>
 
+    abstract val fonts: Property<Boolean>
+
     abstract val jar: Property<Boolean>
 
     abstract val title: Property<String>
