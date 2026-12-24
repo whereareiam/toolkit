@@ -39,6 +39,7 @@ class ToolkitPublishMavenPlugin : Plugin<Project> {
         )
         extension.javadoc.jar.convention(true)
         extension.javadoc.doclint.convention(false)
+        extension.javadoc.fonts.convention(false)
         extension.pom.name.convention(project.name)
         extension.pom.description.convention(project.provider {
             project.description ?: project.name
@@ -70,6 +71,9 @@ class ToolkitPublishMavenPlugin : Plugin<Project> {
 
             if (!extension.javadoc.doclint.get())
                 options.addStringOption("Xdoclint:none", "-quiet")
+
+            if (javadocTool.get().metadata.languageVersion.asInt() >= FONTS_SINCE)
+                options.addBooleanOption("-no-fonts", !extension.javadoc.fonts.get())
 
             extension.javadoc.title.orNull
                 ?.takeIf(String::isNotBlank)
@@ -156,4 +160,9 @@ class ToolkitPublishMavenPlugin : Plugin<Project> {
 
     private fun firstNonBlank(vararg values: String?): String? =
         values.firstOrNull { !it.isNullOrBlank() }
+
+    private companion object {
+        /** The first Java whose javadoc puts web fonts, some 4 MB, into every documentation, and can leave them out. */
+        const val FONTS_SINCE = 23
+    }
 }

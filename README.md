@@ -944,6 +944,7 @@ for the `java` component.
 | `sourcesJar` | `true` | Adds a sources JAR (`java` component only) |
 | `javadoc.jar` | `true` | Adds a Javadoc JAR (`java` component only) |
 | `javadoc.doclint` | `false` | Runs doclint on Javadoc |
+| `javadoc.fonts` | `false` | Puts Java's web fonts into the Javadoc, some 4 MB in every JAR; without them the reader's own fonts are used |
 | `javadoc.title`, `javadoc.windowTitle` | none | Javadoc document and window titles |
 | `pom.name` | project name | POM name |
 | `pom.description` | project description, else name | POM description |

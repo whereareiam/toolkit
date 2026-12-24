@@ -1,11 +1,13 @@
 package me.whereareiam.toolkit.publish.maven
 
 import org.gradle.testkit.runner.GradleRunner
+import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Files
 import java.nio.file.Path
+import java.util.zip.ZipFile
 
 class ToolkitPublishMavenPluginTest {
 
@@ -297,6 +299,37 @@ class ToolkitPublishMavenPluginTest {
 
         assertTrue(result.output.contains("sourcesJar=false"))
         assertTrue(result.output.contains("javadocJar=false"))
+    }
+
+    @Test
+    fun `leaves the web fonts out of the javadoc unless asked for`() {
+        assertEquals(0, fontsInJavadoc("false"))
+        // Java puts them in since 23; an older one has none to leave out.
+        if (Runtime.version().feature() >= 23) assertTrue(fontsInJavadoc("true") > 0)
+    }
+
+    private fun fontsInJavadoc(fonts: String): Int {
+        writeJavaSource()
+        writeBuild(
+            """
+            plugins {
+                id 'java-library'
+                id 'me.whereareiam.toolkit.publish.maven'
+            }
+
+            toolkitPublish {
+                javadoc {
+                    fonts.set($fonts)
+                }
+            }
+            """.trimIndent()
+        )
+
+        runner(mapOf("VERSION" to "1.2.3")).withArguments("javadocJar").build()
+
+        return ZipFile(projectDir.resolve("build/libs/publish-test-javadoc.jar").toFile()).use { jar ->
+            jar.stream().filter { it.name.contains(".woff") }.count().toInt()
+        }
     }
 
     private fun runner(environment: Map<String, String>): GradleRunner =
