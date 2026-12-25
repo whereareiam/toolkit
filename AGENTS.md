@@ -52,6 +52,9 @@ Every folder under `libraries/` is one Java library, published as `me.whereareia
 - `linkage`: checks that compiled classes link against a class path as the JVM links them, from class files and
   without loading a class (`Linkage`, `ClassPath`, `JdkClasses`): missing classes and members, class against
   interface, static against instance, and access from the referencing class. It depends on ASM alone.
+- `shipshape-annotation`: what a library states of its own API for shipshape to hold every build that uses it to
+  (`OverrideFor`, read by `needless-override`), so no build repeats it and no rule names a library. It depends on
+  nothing and is kept in class files alone.
 
 The root `build.gradle.kts` sets the group `me.whereareiam.toolkit`, the Java 21 toolchain and the publishing
 repository. The version comes from the `VERSION` environment variable; without it, toolkit's own versioning plugin (compiled

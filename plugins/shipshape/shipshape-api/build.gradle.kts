@@ -6,6 +6,7 @@ plugins {
 dependencies {
     api(project(":plugins:architecture"))
     api(project(":libraries:linkage"))
+    api(project(":libraries:shipshape-annotation"))
     api("org.ow2.asm:asm-tree:9.11.1")
     api("org.ow2.asm:asm-analysis:9.11.1")
 

@@ -40,6 +40,7 @@ class LayoutFixture(
 	private val translations: List<String> = emptyList(),
 ) {
 	private val modules = linkedMapOf(JavaModule(":", "", name) to rootKind)
+	private val libraries = mutableListOf<File>()
 	private val excused = ExemptionDeclarations()
 	private val moduleRoleFolders = mutableMapOf<String, Set<String>>()
 
@@ -72,6 +73,11 @@ class LayoutFixture(
 		return file("${folder}src/$sourceSet/java/${type.replace('.', '/')}.java", "package $packageName;\n\n$body")
 	}
 
+	/** Compiles every module against the library that holds [type] as well, one of the test's own class path. */
+	fun library(type: Class<*>): LayoutFixture = apply {
+		libraries += File(type.protectionDomain.codeSource.location.toURI())
+	}
+
 	/** States what the root build file excuses of [kind]: each place with its reason. */
 	fun excusing(kind: ExemptionKind, vararg declared: Pair<String, String>): LayoutFixture = apply {
 		declared.forEach { (place, reason) -> excused.declare(kind, place, reason, ShipshapeExtension.NAME) }
@@ -95,7 +101,7 @@ class LayoutFixture(
 	/**
 	 * What [rule] finds in the build's classes as the JDK that runs the tests compiles them, each breach as the line a
 	 * build prints. Each module's source sets of [rule] are compiled in the order of the modules, against the `main`
-	 * classes of the modules before it and of its own; a source that does not compile fails the test.
+	 * classes of the modules before it and of its own, and each [library]; a source that does not compile fails the test.
 	 */
 	fun breaches(rule: ClassRule): List<String> {
 		val context = context()
@@ -105,7 +111,7 @@ class LayoutFixture(
 		return ClassFileReader(repository()).use { reader ->
 			sentences(rule, modules.keys.flatMap { module ->
 				repository().of(module).map(JavaSource::sourceSet).distinct().filter { it in rule.sourceSets }.sorted().flatMap { set ->
-					val classPath = compiled.toList()
+					val classPath = compiled + libraries
 					val classes = compile(module, set, classPath).also { if (set == JavaSource.MAIN) compiled += it }
 
 					reader.read(module, set, listOf(classes), classPath, javaHome) { rule.check(it, context) }
