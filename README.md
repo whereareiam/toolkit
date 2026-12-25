@@ -481,6 +481,7 @@ excuses something. Each table below is one category and its task, `verify<Catego
 | `vague-name` | text | No type of main code is named `…Util`, `…Utils`, `…Impl` or `…Helper` |
 | `broad-catch` | text | `Exception`, `RuntimeException` and `Throwable` are caught only in a class declared with `catchesEverything` |
 | `static-state` | shape | Main code keeps no state in a static field: none that is not `final`, and no `static final` `ThreadLocal` or `InheritableThreadLocal`; a field a framework forces is declared with `forcedStatic` |
+| `needless-override` | classes | Main code overrides a method for what its declaring type says it is for, with [`@OverrideFor`](#shipshape-annotation): one that uses none of it does by hand what the type has a simpler way for. The whole class is read, a `switch` counts by the constants it names, and one that hands what it is given to another type is left alone; a class with a reason of its own is declared with `overridesByHand` |
 
 #### Packages: `verifyPackages`, `shipshape-rule-packages`
 
@@ -1084,6 +1085,53 @@ interface or an enum, and its supertypes; `ClassPath.reader(name)` opens a class
 read more of it. `JdkClasses.open(javaHome)` reads the JDK a class path runs on, such as the one of a project's toolchain; a program
 checking itself uses `ClassPath.running()`, its own `java.class.path` on its own JDK. `Linkage.references()` lists
 every reference with the class that holds it, for a build that asks which classes a class uses.
+
+</details>
+
+<a id="shipshape-annotation"></a>
+<details>
+<summary><strong>Shipshape annotation</strong> · <code>me.whereareiam.toolkit:shipshape-annotation</code></summary>
+
+### What it is for
+
+A library often has a simple way for the usual case and a method to override for the rest: a control says what a press
+does, and only one that acts by where it is pressed handles the press itself. Nothing tells the author of a new control
+that the method they override is the wrong door. `@OverrideFor` says it on the method, once, and
+[shipshape](#shipshape) holds every build that applies it to that (`needless-override`), the library's own and those that
+use the library.
+
+### Using it
+
+```kotlin
+dependencies {
+    compileOnly("me.whereareiam.toolkit:shipshape-annotation:0.5.0")
+}
+```
+
+```java
+public abstract class Control {
+    public Runnable action() {
+        return null;
+    }
+
+    @OverrideFor(value = {"x", "y", "DRAG"}, instead = "say what a press does in action()")
+    protected boolean pointer(PointerEvent event) {
+        return false;
+    }
+}
+```
+
+The names are methods and constants of the types of the method's parameters, or of types nested in those: here
+`PointerEvent.x()` and `PointerEvent.Kind.DRAG`. A control that overrides `pointer` and uses none of them fails
+`verifyLanguage`:
+
+```text
+The rules of language were violated:
+ - needless-override menu-common/src/main/java/com/example/menu/Button.java:14 overrides pointer and uses none of what it is overridden for (x, y, DRAG); say what a press does in action(), or declare the class: overridesByHand("com.example.menu.Button", why)
+```
+
+The annotation is kept in the class file and is not there at run time, so neither a build that uses the library nor its
+program needs a dependency on it. Only `javac -Xlint:classfile` mentions that it is missing.
 
 </details>
 

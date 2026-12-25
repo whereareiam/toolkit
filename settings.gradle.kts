@@ -1,6 +1,7 @@
 rootProject.name = "toolkit"
 
 include(":libraries:linkage")
+include(":libraries:shipshape-annotation")
 include(":plugins:publish-maven")
 include(":plugins:publish-docker")
 include(":plugins:testkit")
